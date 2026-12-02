@@ -331,6 +331,7 @@ final class MarioModel {
             if(bone==PELVIS) return pelvis;
             return 0;
         }
+        if(region==15) return bone==NECK ? 255 : 0;
         if(region==2) {
             // Head vertices at both shoulder seams share the shoulder bones.
             int leftShoulder=proximityWeight(v,p,L_SHOULDER,70.0f,125.0f);
