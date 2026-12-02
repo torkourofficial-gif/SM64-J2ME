@@ -8,6 +8,8 @@ A small Java ME / M3G prototype that puts Mario in a third-person 3D scene.
 - Builds the mesh at runtime with JSR-184 (M3G); there are no pre-generated `.m3g` files.
 - Third-person camera follows Mario and stays behind his facing direction.
 - Basic ground movement, turning, jumping and gravity.
+- Articulated Mario rig (torso, head/cap, upper/lower arms, thighs, shins and shoes).
+- Lightweight idle, walk, run, backward, turn, jump, fall and landing animations driven by the movement state.
 - One Java source file by design: `src/sm64/SM64MIDlet.java`. The MIDlet, Canvas, game loop, controller, camera, scene setup and OBJ loader are inner classes / methods in that file.
 
 ## Controls
@@ -33,7 +35,7 @@ Keep these files at the project root so they are available as MIDP resources:
 - A runtime or emulator with JSR-184 (Mobile 3D Graphics API / M3G).
 - The M3G API jar available to the compiler.
 
-The project is intentionally a minimal starting point, not a complete Super Mario 64 port. Physics, collision, animation, level geometry, sound and menus are still to be added.
+The project is intentionally a minimal starting point, not a complete Super Mario 64 port. Physics, collision, level geometry, sound and menus are still to be added.
 
 ## Building
 
