@@ -158,8 +158,13 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             };
             VertexArray positions = new VertexArray(4, 3, 2);
             positions.set(0, 4, p);
+            VertexArray normals = new VertexArray(4, 3, 1);
+            normals.set(0, 4, new byte[] {
+                0, 127, 0, 0, 127, 0, 0, 127, 0, 0, 127, 0
+            });
             VertexBuffer vb = new VertexBuffer();
             vb.setPositions(positions, 0.001f, null);
+            vb.setNormals(normals);
             int[] indices = new int[] {0, 2, 1, 1, 2, 3};
             TriangleArray triangles = new TriangleArray(indices);
             Appearance a = new Appearance();
