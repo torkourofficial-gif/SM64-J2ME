@@ -45,7 +45,6 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
         private Camera camera;
         private MarioModel.Rig mario;
         private int animationFrame;
-        private float animationFrameAccumulator;
         private int currentAnimation = -1;
         private int landingTicks;
         private float x, z, y, verticalSpeed;
@@ -447,17 +446,11 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             if (animation != currentAnimation) {
                 currentAnimation = animation;
                 animationFrame = 0;
-                animationFrameAccumulator = 0.0f;
             }
 
-            // SM64 animation tables run at about 20.166 frames/second,
-            // while this Java ME game loop targets about 30 updates/second.
-            // Advance the source frame clock at the original animation rate.
-            animationFrameAccumulator += 20.166666f / 30.0f;
-            while (animationFrameAccumulator >= 1.0f) {
-                animationFrame++;
-                animationFrameAccumulator -= 1.0f;
-            }
+            // The original SM64 geo animation advances one source frame per
+            // game-area update; unk0A is not a playback FPS value.
+            animationFrame++;
             mario.animate(animation, animationFrame);
             updateCamera();
         }
