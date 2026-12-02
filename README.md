@@ -58,12 +58,16 @@ JSON parser or JavaScript runtime.
 
 The animation player preserves each record's initial frame, loop window,
 flags and indexed sample offsets. It follows the source frame direction and
-no-loop behavior, and advances one source frame per game-area update. The rig follows the active normal-fist animated-part order in `mario_geo_body`:
-root, butt, torso, neck, left shoulder/arm/forearm/hand, right
-shoulder/arm/forearm/hand, then the left and right thigh/leg/foot chains.
-The OBJ has separate fist meshes, so the hand nodes are animated rather than
-folded into the forearms. The OBJ coordinate basis is converted from the SM64
-model basis before applying Euler rotations.
+no-loop behavior, and advances one source frame per game-area update. The original animation is retargeted onto the compact OBJ skeleton rather
+than forcing the source hierarchy onto it. The player rig has 15 useful pivots:
+pelvis, torso, neck, one shoulder/upper-arm pivot plus forearm and hand for
+each side, and thigh/leg/foot for each leg. Redundant zero-offset upper-arm
+groups were removed. Source channels are mapped in the actual
+`mario_geo_body` order (butt 6, torso 9, neck 12; left arm chain 15/18/21;
+right arm chain 24/27/30; left leg chain 33/36/39; right leg chain 42/45/48).
+Each target joint has a conservative retarget gain to account for the OBJ
+model's shorter segments and different pivot placement. The OBJ coordinate
+basis is converted from the SM64 model basis before applying Euler rotations.
 
 Selected actions include idle (`0xC3`), walking (`0x48`), running (`0x72`),
 single jump (`0x4D`), fall (`0x4E`), general landing (`0x57`) and sidesteps.
