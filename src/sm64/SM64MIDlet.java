@@ -247,7 +247,7 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             while (yawDifference < -180.0f) yawDifference += 360.0f;
 
             boolean mustTurnFirst = hasInput && !reverse &&
-                    (yawDifference > 45.0f || yawDifference < -45.0f);
+                    (yawDifference > 5.0f || yawDifference < -5.0f);
 
             if (mustTurnFirst) {
                 // Brake before the turn, like SM64's turning-around action.
