@@ -41,113 +41,122 @@ final class MarioModel {
 
 
     /*
-     * Lightweight articulated Mario rig.
+     * SM64 GeoLayout hierarchy, represented with rigid M3G Groups.
      *
-     * The OBJ was split by its disconnected triangle islands. All parts keep
-     * the original shared vertex data, UVs and normals; each joint is an M3G
-     * Group whose origin is placed at the joint pivot. This avoids duplicating
-     * the full model and keeps the animation independent of the game loop.
+     * The node tree follows mario_geo_body:
+     *
+     * root
+     *  +-- butt
+     *       +-- torso
+     *       |    +-- neck
+     *       |    +-- left arm -> forearm -> hand
+     *       |    +-- right arm -> forearm -> hand
+     *       +-- left thigh -> leg -> foot
+     *       +-- right thigh -> leg -> foot
+     *
+     * Geometry remains split into rigid pieces. No vertex weights or
+     * SkinnedMesh are needed, and every joint has a stable local pivot.
      */
-    // Original Super Mario 64 animation IDs (decimal values).
-    static final int ANIM_IDLE = 197;       // 0xC5: idle, head centered
-    static final int ANIM_WALK = 72;        // 0x48: walking
-    static final int ANIM_RUN = 114;        // 0x72: running
-    static final int ANIM_JUMP = 77;        // 0x4D: single jump
-    static final int ANIM_LAND = 78;        // 0x4E: land from single jump
-    static final int ANIM_FALL = 86;        // 0x56: general fall
-    static final int ANIM_TURN_LEFT = 195;  // 0xC3: idle head left
-    static final int ANIM_BACKWARD = 73;    // internal action; uses reversed walking
-    static final int ANIM_TURN_RIGHT = 196; // 0xC4: idle head right
+    static final int ANIM_IDLE = 197;       // 0xC5
+    static final int ANIM_WALK = 72;        // 0x48
+    static final int ANIM_RUN = 114;        // 0x72
+    static final int ANIM_JUMP = 77;        // 0x4D
+    static final int ANIM_LAND = 78;        // 0x4E
+    static final int ANIM_FALL = 86;        // 0x56
+    static final int ANIM_TURN_LEFT = 195;  // 0xC3
+    static final int ANIM_BACKWARD = 73;    // reverse walking
+    static final int ANIM_TURN_RIGHT = 196; // 0xC4
+
+    private static final int JOINT_COUNT = 15;
+    private static final int MAX_ANIMATION_FRAMES = 77;
 
     static final class Rig {
         final Group root;
-        private final Group torso;
-        private final Group chest;
-        private final Group head;
-        private final Group armRight, forearmRight, handRight;
-        private final Group armLeft, forearmLeft, handLeft;
-        private final Group thighRight, shinRight, shoeRight;
-        private final Group thighLeft, shinLeft, shoeLeft;
-        private final Transform[] jointTransforms = new Transform[15];
-        private final float[] pose = new float[45];
+        private final Group[] animatedParts = new Group[JOINT_COUNT];
+        private final Transform[][] bakedFrames =
+                new Transform[MAX_ANIMATION_FRAMES][JOINT_COUNT];
         private final short[] sample = new short[45];
-        private boolean poseReady;
+        private int bakedAction = -1;
+        private int bakedFrameCount;
 
-        Rig(Group root, Group torso, Group chest, Group head,
-            Group armRight, Group forearmRight, Group handRight,
-            Group armLeft, Group forearmLeft, Group handLeft,
-            Group thighRight, Group shinRight, Group shoeRight,
-            Group thighLeft, Group shinLeft, Group shoeLeft) {
+        Rig(Group root, Group butt, Group torso, Group neck,
+            Group leftArm, Group leftForearm, Group leftHand,
+            Group rightArm, Group rightForearm, Group rightHand,
+            Group leftThigh, Group leftLeg, Group leftFoot,
+            Group rightThigh, Group rightLeg, Group rightFoot) {
             this.root = root;
-            this.torso = torso;
-            this.chest = chest;
-            this.head = head;
-            this.armRight = armRight;
-            this.forearmRight = forearmRight;
-            this.handRight = handRight;
-            this.armLeft = armLeft;
-            this.forearmLeft = forearmLeft;
-            this.handLeft = handLeft;
-            this.thighRight = thighRight;
-            this.shinRight = shinRight;
-            this.shoeRight = shoeRight;
-            this.thighLeft = thighLeft;
-            this.shinLeft = shinLeft;
-            this.shoeLeft = shoeLeft;
-            for (int i = 0; i < jointTransforms.length; i++) {
-                jointTransforms[i] = new Transform();
+
+            // Channel order is the original SM64 animated-part order:
+            // butt, torso, neck, left arm chain, right arm chain,
+            // left leg chain, right leg chain.
+            animatedParts[0] = butt;
+            animatedParts[1] = torso;
+            animatedParts[2] = neck;
+            animatedParts[3] = leftArm;
+            animatedParts[4] = leftForearm;
+            animatedParts[5] = leftHand;
+            animatedParts[6] = rightArm;
+            animatedParts[7] = rightForearm;
+            animatedParts[8] = rightHand;
+            animatedParts[9] = leftThigh;
+            animatedParts[10] = leftLeg;
+            animatedParts[11] = leftFoot;
+            animatedParts[12] = rightThigh;
+            animatedParts[13] = rightLeg;
+            animatedParts[14] = rightFoot;
+
+            // Allocate the bounded frame cache once. Switching animations
+            // rewrites these transforms instead of allocating every frame.
+            for (int f = 0; f < MAX_ANIMATION_FRAMES; f++) {
+                for (int j = 0; j < JOINT_COUNT; j++) {
+                    bakedFrames[f][j] = new Transform();
+                }
             }
         }
 
-        private void applyJoint(int index, Group group) {
-            int p = index * 3;
-            float x = pose[p] * (360.0f / 65536.0f);
-            float y = pose[p + 1] * (360.0f / 65536.0f);
-            float z = pose[p + 2] * (360.0f / 65536.0f);
-            Transform t = jointTransforms[index];
-            t.setIdentity();
-            t.postRotate(x, 1.0f, 0.0f, 0.0f);
-            t.postRotate(y, 0.0f, 1.0f, 0.0f);
-            t.postRotate(z, 0.0f, 0.0f, 1.0f);
-            group.setTransform(t);
+        private void bakeAnimation(int action) {
+            int count = MarioAnimationData.frameCount(action);
+            if (count < 1) count = 1;
+            if (count > MAX_ANIMATION_FRAMES) count = MAX_ANIMATION_FRAMES;
+
+            for (int frame = 0; frame < count; frame++) {
+                MarioAnimationData.sample(action, frame, sample);
+                for (int joint = 0; joint < JOINT_COUNT; joint++) {
+                    int p = joint * 3;
+                    float rx = sample[p] * (360.0f / 65536.0f);
+                    float ry = sample[p + 1] * (360.0f / 65536.0f);
+                    float rz = sample[p + 2] * (360.0f / 65536.0f);
+
+                    Transform transform = bakedFrames[frame][joint];
+                    transform.setIdentity();
+                    // SM64 animated parts use XYZ Euler rotations.
+                    transform.postRotate(rx, 1.0f, 0.0f, 0.0f);
+                    transform.postRotate(ry, 0.0f, 1.0f, 0.0f);
+                    transform.postRotate(rz, 0.0f, 0.0f, 1.0f);
+                }
+            }
+            bakedAction = action;
+            bakedFrameCount = count;
         }
 
         void animate(int action, float frameValue) {
+            // Bake the whole source clip once when it becomes active. The
+            // game loop then only selects 15 precomputed local transforms.
+            if (action != bakedAction) bakeAnimation(action);
+
             int frame = (int)frameValue;
-            MarioAnimationData.sample(action, frame, sample);
-            if (!poseReady) {
-                for (int i = 0; i < pose.length; i++) pose[i] = sample[i];
-                poseReady = true;
+            if (action == ANIM_WALK || action == ANIM_RUN
+                    || action == ANIM_BACKWARD) {
+                frame %= bakedFrameCount;
+                if (frame < 0) frame += bakedFrameCount;
             } else {
-                // Smooth action changes and frame-to-frame quantization without
-                // changing the original keyframe timing.
-                for (int i = 0; i < pose.length; i++) {
-                    float target = sample[i];
-                    float delta = target - pose[i];
-                    while (delta > 32767.0f) delta -= 65536.0f;
-                    while (delta < -32768.0f) delta += 65536.0f;
-                    pose[i] += delta * 0.42f;
-                }
+                if (frame < 0) frame = 0;
+                if (frame >= bakedFrameCount) frame = bakedFrameCount - 1;
             }
 
-            // Original GeoLayout animated-part order:
-            // butt, torso, neck, left arm/forearm/hand, right arm/forearm/hand,
-            // left thigh/leg/foot, right thigh/leg/foot.
-            applyJoint(0, torso);
-            applyJoint(1, chest);
-            applyJoint(2, head);
-            applyJoint(3, armLeft);
-            applyJoint(4, forearmLeft);
-            applyJoint(5, handLeft);
-            applyJoint(6, armRight);
-            applyJoint(7, forearmRight);
-            applyJoint(8, handRight);
-            applyJoint(9, thighLeft);
-            applyJoint(10, shinLeft);
-            applyJoint(11, shoeLeft);
-            applyJoint(12, thighRight);
-            applyJoint(13, shinRight);
-            applyJoint(14, shoeRight);
+            for (int joint = 0; joint < JOINT_COUNT; joint++) {
+                animatedParts[joint].setTransform(bakedFrames[frame][joint]);
+            }
         }
     }
 
@@ -213,23 +222,23 @@ final class MarioModel {
         gloveAppearance.setPolygonMode(glovePolygons);
 
         Group root = new Group();
-        Group torso = joint(root, -0.00300f, 0.56400f, -0.04550f);
-        Group chest = joint(torso, 0.00150f, 0.16550f, 0.00950f);
-        Group head = joint(chest, 0.0f, 0.0f, 0.0f);
+        Group butt = joint(root, -0.00300f, 0.56400f, -0.04550f);
+        Group torso = joint(butt, 0.00150f, 0.16550f, 0.00950f);
+        Group neck = joint(torso, 0.0f, 0.0f, 0.0f);
 
         Mesh torsoMesh = partMesh(vb, decodeFaceList(BODY_PART_FACES[6]), 46, appearance);
         torsoMesh.setTranslation(0.003f, -0.564f, 0.0455f);
-        torso.addChild(torsoMesh);
+        butt.addChild(torsoMesh);
         Mesh headMesh = partMesh(vb, decodeFaceList(BODY_PART_FACES[7]), 46, appearance);
         headMesh.setTranslation(0.0015f, -0.7295f, 0.036f);
-        head.addChild(headMesh);
+        neck.addChild(headMesh);
         // Face offsets are triangle indices, not flat vertex-array offsets.
         // The cap begins at vertex 1548, therefore face 516.
         Mesh capMesh = partMesh(vb, 516, 190, appearance);
         capMesh.setTranslation(0.0015f, -0.7295f, 0.036f);
-        head.addChild(capMesh);
+        neck.addChild(capMesh);
 
-        Group armRight = joint(chest, -0.28900f, 0.12450f, -0.02400f);
+        Group armRight = joint(torso, -0.28900f, 0.12450f, -0.02400f);
         Mesh upperRight = partMesh(vb, decodeFaceList(BODY_PART_FACES[9]), 46, appearance);
         upperRight.setTranslation(0.2905f, -0.854f, 0.06f);
         armRight.addChild(upperRight);
@@ -242,7 +251,7 @@ final class MarioModel {
         gloveRight.setTranslation(0.6605f, -0.8335f, 0.066f);
         handRight.addChild(gloveRight);
 
-        Group armLeft = joint(chest, 0.28750f, 0.12700f, -0.02950f);
+        Group armLeft = joint(torso, 0.28750f, 0.12700f, -0.02950f);
         Mesh upperLeft = partMesh(vb, decodeFaceList(BODY_PART_FACES[10]), 46, appearance);
         upperLeft.setTranslation(-0.286f, -0.8565f, 0.0655f);
         armLeft.addChild(upperLeft);
@@ -256,7 +265,7 @@ final class MarioModel {
         gloveLeft.setTranslation(-0.659f, -0.8445f, 0.064f);
         handLeft.addChild(gloveLeft);
 
-        Group thighRight = joint(torso, -0.13400f, -0.15500f, -0.02550f);
+        Group thighRight = joint(butt, -0.13400f, -0.15500f, -0.02550f);
         Mesh thighRightMesh = partMesh(vb, decodeFaceList(BODY_PART_FACES[4]), 46, appearance);
         thighRightMesh.setTranslation(0.137f, -0.409f, 0.071f);
         thighRight.addChild(thighRightMesh);
@@ -269,7 +278,7 @@ final class MarioModel {
         shoeRightMesh.setTranslation(0.1425f, -0.0955f, 0.0265f);
         shoeRight.addChild(shoeRightMesh);
 
-        Group thighLeft = joint(torso, 0.13400f, -0.15500f, -0.02400f);
+        Group thighLeft = joint(butt, 0.13400f, -0.15500f, -0.02400f);
         Mesh thighLeftMesh = partMesh(vb, decodeFaceList(BODY_PART_FACES[5]), 46, appearance);
         thighLeftMesh.setTranslation(-0.131f, -0.409f, 0.0695f);
         thighLeft.addChild(thighLeftMesh);
@@ -282,7 +291,7 @@ final class MarioModel {
         shoeLeftMesh.setTranslation(-0.136f, -0.0965f, 0.024f);
         shoeLeft.addChild(shoeLeftMesh);
 
-        return new Rig(root, torso, chest, head,
+        return new Rig(root, butt, torso, neck,
                 armRight, forearmRight, handRight,
                 armLeft, forearmLeft, handLeft,
                 thighRight, shinRight, shoeRight,
