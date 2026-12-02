@@ -68,12 +68,14 @@ final class MarioModel {
      */
     // OBJ-to-buffer fit measured against all 2,256 expanded triangle vertices.
     // The original pivots are converted with the same per-axis affine transform.
+    // Pivot centers are measured from the closest contact zones between
+    // adjacent OBJ regions (neck, shoulders, elbows, wrists, hips, knees, ankles).
     private static final float[][] JOINT_PIVOTS = new float[][] {
-        {-3.53f,441.77f,-86.94f}, {-3.53f,423.58f,-44.60f}, {-1.71f,702.56f,1.98f},
-        {289.60f,859.04f,-72.42f}, {414.96f,859.04f,-66.38f}, {534.88f,857.22f,-65.77f},
-        {-294.84f,851.76f,-67.59f}, {-423.23f,851.76f,-63.35f}, {-544.96f,829.93f,-65.17f},
-        {130.32f,569.14f,-88.15f}, {132.74f,210.10f,-92.99f}, {134.56f,66.96f,-34.32f},
-        {-136.77f,569.14f,-89.97f}, {-141.61f,209.49f,-96.01f}, {-144.64f,66.36f,-36.13f}
+        {0.0f,535.0f,-130.0f}, {0.0f,600.0f,0.0f}, {0.0f,572.0f,163.0f},
+        {194.0f,861.0f,-114.0f}, {367.0f,860.0f,-69.0f}, {514.0f,861.0f,-63.0f},
+        {-198.0f,856.0f,-111.0f}, {-373.0f,852.0f,-65.0f}, {-520.0f,855.0f,-65.0f},
+        {230.0f,535.0f,-130.0f}, {131.0f,290.0f,-99.0f}, {137.0f,127.0f,-186.0f},
+        {-230.0f,538.0f,-126.0f}, {-139.0f,291.0f,-103.0f}, {-145.0f,127.0f,-186.0f}
     };
     private static final int[] JOINT_PARENT =
         new int[] {-1,0,1,1,3,4,1,6,7,0,9,10,0,12,13};
@@ -302,16 +304,49 @@ final class MarioModel {
         else if(v<1410) region=12;
         else if(v<1470) region=13;
         else if(v<1548) region=14;
-        else if(v<2118) region=2;
+        else if(v<2118) region=15; // cap
         else region=5;
 
         if(region==0) {
-            int torso=quantizeWeight(blendWeight(p[v*3+1],435.0f,500.0f));
+            // The torso shares the neck and hip bones at the actual mesh joins.
+            int neck=proximityWeight(v,p,NECK,70.0f,125.0f);
+            int rightHip=proximityWeight(v,p,R_HIP,60.0f,130.0f);
+            int leftHip=proximityWeight(v,p,L_HIP,60.0f,130.0f);
+            int used=neck+rightHip+leftHip;
+            if(used>255) {
+                float factor=255.0f/(float)used;
+                neck=(int)(neck*factor);
+                rightHip=(int)(rightHip*factor);
+                leftHip=255-neck-rightHip;
+                used=255;
+            }
+            int base=255-used;
+            int torsoBase=quantizeWeight(blendWeight(p[v*3+1],520.0f,620.0f));
+            int torso=base*torsoBase/255;
+            int pelvis=base-torso;
+            if(bone==NECK) return neck;
+            if(bone==R_HIP) return rightHip;
+            if(bone==L_HIP) return leftHip;
             if(bone==TORSO) return torso;
-            if(bone==PELVIS) return 255-torso;
+            if(bone==PELVIS) return pelvis;
             return 0;
         }
-        if(region==2) return bone==NECK ? 255 : 0;
+        if(region==2) {
+            // Head vertices at both shoulder seams share the shoulder bones.
+            int leftShoulder=proximityWeight(v,p,L_SHOULDER,70.0f,125.0f);
+            int rightShoulder=proximityWeight(v,p,R_SHOULDER,70.0f,125.0f);
+            int used=leftShoulder+rightShoulder;
+            if(used>220) {
+                float factor=220.0f/(float)used;
+                leftShoulder=(int)(leftShoulder*factor);
+                rightShoulder=220-leftShoulder;
+            }
+            if(v>=1548) return bone==NECK ? 255 : 0;
+            if(bone==NECK) return 255-leftShoulder-rightShoulder;
+            if(bone==L_SHOULDER) return leftShoulder;
+            if(bone==R_SHOULDER) return rightShoulder;
+            return 0;
+        }
         if(region==8) return bone==R_HAND ? 255 : 0;
         if(region==5) return bone==L_HAND ? 255 : 0;
         if(region==11) return bone==R_FOOT ? 255 : 0;
@@ -337,6 +372,18 @@ final class MarioModel {
         if(t>1.0f) t=1.0f;
         int distal=quantizeWeight(blendWeight(t,0.58f,1.0f));
         return bone==first ? 255-distal : distal;
+    }
+
+    private static int proximityWeight(int vertex,short[] p,int joint,
+                                       float fullRadius,float zeroRadius) {
+        float dx=p[vertex*3]-JOINT_PIVOTS[joint][0];
+        float dy=p[vertex*3+1]-JOINT_PIVOTS[joint][1];
+        float dz=p[vertex*3+2]-JOINT_PIVOTS[joint][2];
+        float distance=(float)Math.sqrt(dx*dx+dy*dy+dz*dz);
+        if(distance<=fullRadius) return 255;
+        if(distance>=zeroRadius) return 0;
+        return quantizeWeight((int)(((zeroRadius-distance)/
+                (zeroRadius-fullRadius))*255.0f));
     }
 
     private static int blendWeight(float value,float start,float end) {
