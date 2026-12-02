@@ -66,14 +66,14 @@ final class MarioModel {
      * unscaled OBJ source). All body triangles live in ONE SkinnedMesh.
      * Adjacent bones have overlapping vertex weights around every joint.
      */
-    // Original OBJ pivots converted to the embedded mesh coordinate basis:
-    // p = (OBJ * 0.06 + offset) * 1000.
+    // OBJ-to-buffer fit measured against all 2,256 expanded triangle vertices.
+    // The original pivots are converted with the same per-axis affine transform.
     private static final float[][] JOINT_PIVOTS = new float[][] {
-        {-10.4f,447.0f,-87.0f}, {-10.4f,429.0f,-45.0f}, {-8.6f,705.0f,1.2f},
-        {280.0f,859.8f,-72.6f}, {404.2f,859.8f,-66.6f}, {523.0f,858.0f,-66.0f},
-        {-299.0f,852.6f,-67.8f}, {-426.2f,852.6f,-63.6f}, {-546.8f,831.0f,-65.4f},
-        {122.2f,573.0f,-88.2f}, {124.6f,217.8f,-93.0f}, {126.4f,76.2f,-34.8f},
-        {-142.4f,573.0f,-90.0f}, {-147.2f,217.2f,-96.0f}, {-150.2f,75.6f,-36.6f}
+        {-3.53f,441.77f,-86.94f}, {-3.53f,423.58f,-44.60f}, {-1.71f,702.56f,1.98f},
+        {289.60f,859.04f,-72.42f}, {414.96f,859.04f,-66.38f}, {534.88f,857.22f,-65.77f},
+        {-294.84f,851.76f,-67.59f}, {-423.23f,851.76f,-63.35f}, {-544.96f,829.93f,-65.17f},
+        {130.32f,569.14f,-88.15f}, {132.74f,210.10f,-92.99f}, {134.56f,66.96f,-34.32f},
+        {-136.77f,569.14f,-89.97f}, {-141.61f,209.49f,-96.01f}, {-144.64f,66.36f,-36.13f}
     };
     private static final int[] JOINT_PARENT =
         new int[] {-1,0,1,1,3,4,1,6,7,0,9,10,0,12,13};
