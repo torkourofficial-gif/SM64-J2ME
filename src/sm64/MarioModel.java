@@ -48,346 +48,275 @@ final class MarioModel {
      * Group whose origin is placed at the joint pivot. This avoids duplicating
      * the full model and keeps the animation independent of the game loop.
      */
-    // Original SM64 animation tables are intentionally no longer used.
-    // These actions are procedurally rebuilt around the connected skin.
-    static final int ANIM_IDLE=195, ANIM_WALK=72, ANIM_RUN=114;
-    static final int ANIM_JUMP=77, ANIM_FALL=78, ANIM_LAND=87;
-    static final int ANIM_BACKWARD=200, ANIM_TURN_LEFT=201, ANIM_TURN_RIGHT=202;
-
-    private static final int JOINT_COUNT=15;
-    private static final int PELVIS=0, TORSO=1, NECK=2;
-    private static final int L_SHOULDER=3, L_ELBOW=4, L_HAND=5;
-    private static final int R_SHOULDER=6, R_ELBOW=7, R_HAND=8;
-    private static final int R_HIP=9, R_KNEE=10, R_FOOT=11;
-    private static final int L_HIP=12, L_KNEE=13, L_FOOT=14;
-
-    /*
-     * Coordinates are taken from the actual embedded vertex buffer (not the
-     * unscaled OBJ source). All body triangles live in ONE SkinnedMesh.
-     * Adjacent bones have overlapping vertex weights around every joint.
-     */
-    // OBJ-to-buffer fit measured against all 2,256 expanded triangle vertices.
-    // The original pivots are converted with the same per-axis affine transform.
-    // Pivot centers are measured from the closest contact zones between
-    // adjacent OBJ regions (neck, shoulders, elbows, wrists, hips, knees, ankles).
-    private static final float[][] JOINT_PIVOTS = new float[][] {
-        {0.0f,535.0f,-130.0f}, {0.0f,600.0f,0.0f}, {0.0f,572.0f,163.0f},
-        {194.0f,861.0f,-114.0f}, {367.0f,860.0f,-69.0f}, {514.0f,861.0f,-63.0f},
-        {-198.0f,856.0f,-111.0f}, {-373.0f,852.0f,-65.0f}, {-520.0f,855.0f,-65.0f},
-        {230.0f,535.0f,-130.0f}, {131.0f,290.0f,-99.0f}, {137.0f,127.0f,-186.0f},
-        {-230.0f,538.0f,-126.0f}, {-139.0f,291.0f,-103.0f}, {-145.0f,127.0f,-186.0f}
-    };
-    private static final int[] JOINT_PARENT =
-        new int[] {-1,0,1,1,3,4,1,6,7,0,9,10,0,12,13};
+    static final int ANIM_IDLE = 0;
+    static final int ANIM_WALK = 1;
+    static final int ANIM_RUN = 2;
+    static final int ANIM_JUMP = 3;
+    static final int ANIM_FALL = 4;
+    static final int ANIM_LAND = 5;
+    static final int ANIM_TURN = 6;
+    static final int ANIM_BACKWARD = 7;
 
     static final class Rig {
         final Group root;
-        private final Group[] joints;
-        private final float[] bindX,bindY,bindZ;
-        private final float[] poseX=new float[JOINT_COUNT];
-        private final float[] poseY=new float[JOINT_COUNT];
-        private final float[] poseZ=new float[JOINT_COUNT];
-        private final float[] smoothX=new float[JOINT_COUNT];
-        private final float[] smoothY=new float[JOINT_COUNT];
-        private final float[] smoothZ=new float[JOINT_COUNT];
-        private final float[] scaleX=new float[JOINT_COUNT];
-        private final float[] scaleY=new float[JOINT_COUNT];
-        private final float[] scaleZ=new float[JOINT_COUNT];
-        private final Transform[] transforms=new Transform[JOINT_COUNT];
+        private final Group torso;
+        private final Group head;
+        private final Group armRight;
+        private final Group forearmRight;
+        private final Group armLeft;
+        private final Group forearmLeft;
+        private final Group thighRight;
+        private final Group shinRight;
+        private final Group thighLeft;
+        private final Group shinLeft;
 
-        Rig(Group root,Group[] joints,float[] bindX,float[] bindY,float[] bindZ) {
-            this.root=root; this.joints=joints;
-            this.bindX=bindX; this.bindY=bindY; this.bindZ=bindZ;
-            for(int i=0;i<JOINT_COUNT;i++) {
-                transforms[i]=new Transform();
-                scaleX[i]=1.0f; scaleY[i]=1.0f; scaleZ[i]=1.0f;
-            }
+        Rig(Group root, Group torso, Group head,
+            Group armRight, Group forearmRight,
+            Group armLeft, Group forearmLeft,
+            Group thighRight, Group shinRight,
+            Group thighLeft, Group shinLeft) {
+            this.root = root;
+            this.torso = torso;
+            this.head = head;
+            this.armRight = armRight;
+            this.forearmRight = forearmRight;
+            this.armLeft = armLeft;
+            this.forearmLeft = forearmLeft;
+            this.thighRight = thighRight;
+            this.shinRight = shinRight;
+            this.thighLeft = thighLeft;
+            this.shinLeft = shinLeft;
         }
 
-        // Bone-local scaling deforms the same shared skin; it never detaches
-        // a limb or creates a second mesh.
-        void setJointScale(int joint,float sx,float sy,float sz) {
-            if(joint<0 || joint>=JOINT_COUNT) return;
-            if(sx<0.01f) sx=0.01f;
-            if(sy<0.01f) sy=0.01f;
-            if(sz<0.01f) sz=0.01f;
-            scaleX[joint]=sx; scaleY[joint]=sy; scaleZ[joint]=sz;
-        }
+        void animate(int action, float phase) {
+            float wave = (float)Math.sin(phase);
+            float opposite = (float)Math.sin(phase + 3.1415926f);
+            float torsoAngle = 0.0f;
+            float headAngle = 0.0f;
+            float rightArmAngle = 0.0f;
+            float leftArmAngle = 0.0f;
+            float rightForearmAngle = 0.0f;
+            float leftForearmAngle = 0.0f;
+            float rightLegAngle = 0.0f;
+            float leftLegAngle = 0.0f;
+            float rightShinAngle = 0.0f;
+            float leftShinAngle = 0.0f;
 
-        void animate(int action,int tick) {
-            for(int i=0;i<JOINT_COUNT;i++) {
-                poseX[i]=0.0f; poseY[i]=0.0f; poseZ[i]=0.0f;
-            }
-            float phase,swing,bend;
-            if(action==ANIM_WALK || action==ANIM_BACKWARD) {
-                phase=tick*0.30f;
-                swing=(float)Math.sin(phase)*30.0f;
-                bend=(float)Math.sin(phase+1.15f);
-                poseX[L_HIP]=swing; poseX[R_HIP]=-swing;
-                poseX[L_KNEE]=(float)Math.max(0.0,bend)*28.0f;
-                poseX[R_KNEE]=(float)Math.max(0.0,-bend)*28.0f;
-                poseX[L_FOOT]=-poseX[L_KNEE]*0.42f;
-                poseX[R_FOOT]=-poseX[R_KNEE]*0.42f;
-                poseY[L_SHOULDER]=-swing*0.72f;
-                poseY[R_SHOULDER]=swing*0.72f;
-                poseY[L_ELBOW]=8.0f+(float)Math.max(0.0,Math.sin(phase))*13.0f;
-                poseY[R_ELBOW]=8.0f+(float)Math.max(0.0,Math.sin(phase+3.14159))*13.0f;
-                poseX[TORSO]=action==ANIM_BACKWARD ? 5.0f : -3.0f;
-                if(action==ANIM_BACKWARD) {
-                    poseX[L_HIP]=-poseX[L_HIP]; poseX[R_HIP]=-poseX[R_HIP];
-                    poseY[L_SHOULDER]=-poseY[L_SHOULDER];
-                    poseY[R_SHOULDER]=-poseY[R_SHOULDER];
-                }
-            } else if(action==ANIM_RUN) {
-                phase=tick*0.46f;
-                swing=(float)Math.sin(phase)*47.0f;
-                bend=(float)Math.sin(phase+0.9f);
-                poseX[L_HIP]=swing; poseX[R_HIP]=-swing;
-                poseX[L_KNEE]=(float)Math.max(0.0,bend)*52.0f;
-                poseX[R_KNEE]=(float)Math.max(0.0,-bend)*52.0f;
-                poseX[L_FOOT]=-poseX[L_KNEE]*0.48f;
-                poseX[R_FOOT]=-poseX[R_KNEE]*0.48f;
-                poseY[L_SHOULDER]=-swing*0.78f;
-                poseY[R_SHOULDER]=swing*0.78f;
-                poseY[L_ELBOW]=22.0f+(float)Math.max(0.0,Math.sin(phase))*20.0f;
-                poseY[R_ELBOW]=22.0f+(float)Math.max(0.0,Math.sin(phase+3.14159))*20.0f;
-                poseX[TORSO]=-9.0f;
-                poseZ[L_SHOULDER]=-5.0f; poseZ[R_SHOULDER]=5.0f;
-            } else if(action==ANIM_JUMP) {
-                poseX[TORSO]=-7.0f;
-                poseX[L_HIP]=-24.0f; poseX[R_HIP]=-24.0f;
-                poseX[L_KNEE]=42.0f; poseX[R_KNEE]=42.0f;
-                poseX[L_FOOT]=-12.0f; poseX[R_FOOT]=-12.0f;
-                poseZ[L_SHOULDER]=-48.0f; poseZ[R_SHOULDER]=48.0f;
-                poseY[L_ELBOW]=-18.0f; poseY[R_ELBOW]=-18.0f;
-                poseZ[NECK]=3.0f;
-            } else if(action==ANIM_FALL) {
-                poseX[TORSO]=5.0f;
-                poseX[L_HIP]=14.0f; poseX[R_HIP]=14.0f;
-                poseX[L_KNEE]=28.0f; poseX[R_KNEE]=28.0f;
-                poseZ[L_SHOULDER]=-62.0f; poseZ[R_SHOULDER]=62.0f;
-                poseY[L_ELBOW]=-12.0f; poseY[R_ELBOW]=-12.0f;
-            } else if(action==ANIM_LAND) {
-                poseX[TORSO]=12.0f;
-                poseX[L_HIP]=-12.0f; poseX[R_HIP]=-12.0f;
-                poseX[L_KNEE]=38.0f; poseX[R_KNEE]=38.0f;
-                poseX[L_FOOT]=-18.0f; poseX[R_FOOT]=-18.0f;
-                poseZ[L_SHOULDER]=-18.0f; poseZ[R_SHOULDER]=18.0f;
-            } else if(action==ANIM_TURN_LEFT || action==ANIM_TURN_RIGHT) {
-                float sign=action==ANIM_TURN_LEFT ? 1.0f : -1.0f;
-                phase=tick*0.20f;
-                poseY[TORSO]=sign*(10.0f+(float)Math.sin(phase)*3.0f);
-                poseY[PELVIS]=sign*4.0f;
-                poseZ[TORSO]=-sign*7.0f;
-                poseX[L_HIP]=sign*7.0f; poseX[R_HIP]=-sign*7.0f;
-                poseZ[L_SHOULDER]=sign*5.0f; poseZ[R_SHOULDER]=-sign*5.0f;
+            if (action == ANIM_WALK || action == ANIM_BACKWARD) {
+                float direction = action == ANIM_BACKWARD ? -1.0f : 1.0f;
+                rightLegAngle = wave * 27.0f * direction;
+                leftLegAngle = opposite * 27.0f * direction;
+                rightArmAngle = opposite * 23.0f * direction;
+                leftArmAngle = wave * 23.0f * direction;
+                rightShinAngle = (wave < 0.0f ? -wave : 0.0f) * 24.0f;
+                leftShinAngle = (opposite < 0.0f ? -opposite : 0.0f) * 24.0f;
+                torsoAngle = wave * 2.0f;
+            } else if (action == ANIM_RUN) {
+                rightLegAngle = wave * 43.0f;
+                leftLegAngle = opposite * 43.0f;
+                rightArmAngle = opposite * 37.0f;
+                leftArmAngle = wave * 37.0f;
+                rightForearmAngle = 18.0f;
+                leftForearmAngle = 18.0f;
+                rightShinAngle = (wave < 0.0f ? -wave : 0.0f) * 38.0f;
+                leftShinAngle = (opposite < 0.0f ? -opposite : 0.0f) * 38.0f;
+                torsoAngle = -5.0f;
+            } else if (action == ANIM_JUMP) {
+                torsoAngle = -8.0f;
+                rightArmAngle = -68.0f;
+                leftArmAngle = -68.0f;
+                rightForearmAngle = -12.0f;
+                leftForearmAngle = -12.0f;
+                rightLegAngle = 24.0f;
+                leftLegAngle = 24.0f;
+                rightShinAngle = -30.0f;
+                leftShinAngle = -30.0f;
+                headAngle = 5.0f;
+            } else if (action == ANIM_FALL) {
+                torsoAngle = 9.0f;
+                rightArmAngle = -88.0f;
+                leftArmAngle = -88.0f;
+                rightForearmAngle = 18.0f;
+                leftForearmAngle = -18.0f;
+                rightLegAngle = 12.0f;
+                leftLegAngle = 12.0f;
+                rightShinAngle = -16.0f;
+                leftShinAngle = -16.0f;
+            } else if (action == ANIM_LAND) {
+                torsoAngle = 13.0f;
+                rightArmAngle = 18.0f;
+                leftArmAngle = 18.0f;
+                rightLegAngle = -25.0f;
+                leftLegAngle = -25.0f;
+                rightShinAngle = 38.0f;
+                leftShinAngle = 38.0f;
+            } else if (action == ANIM_TURN) {
+                rightArmAngle = -5.0f + wave * 4.0f;
+                leftArmAngle = -5.0f - wave * 4.0f;
+                torsoAngle = wave * 3.0f;
             } else {
-                phase=tick*0.075f;
-                poseX[TORSO]=(float)Math.sin(phase)*1.8f;
-                poseY[NECK]=(float)Math.sin(phase*0.63f)*2.2f;
-                poseZ[NECK]=(float)Math.sin(phase*0.47f)*1.4f;
-                poseY[L_SHOULDER]=(float)Math.sin(phase*0.8f)*1.5f;
-                poseY[R_SHOULDER]=-poseY[L_SHOULDER];
-                poseZ[L_SHOULDER]=-1.5f; poseZ[R_SHOULDER]=1.5f;
+                // Idle: tiny breathing and relaxed arm movement.
+                torsoAngle = wave * 1.2f;
+                rightArmAngle = wave * 2.0f;
+                leftArmAngle = opposite * 2.0f;
+                headAngle = (float)Math.sin(phase * 0.5f) * 1.2f;
             }
 
-            // Blend transitions and reuse matrices: no per-frame object churn.
-            for(int i=0;i<JOINT_COUNT;i++) {
-                smoothX[i]+=(poseX[i]-smoothX[i])*0.24f;
-                smoothY[i]+=(poseY[i]-smoothY[i])*0.24f;
-                smoothZ[i]+=(poseZ[i]-smoothZ[i])*0.24f;
-                Transform t=transforms[i];
-                t.setIdentity();
-                t.postTranslate(bindX[i],bindY[i],bindZ[i]);
-                t.postRotate(smoothY[i],0.0f,1.0f,0.0f);
-                t.postRotate(smoothZ[i],0.0f,0.0f,1.0f);
-                t.postRotate(smoothX[i],1.0f,0.0f,0.0f);
-                t.postScale(scaleX[i],scaleY[i],scaleZ[i]);
-                joints[i].setTransform(t);
-            }
+            torso.setOrientation(torsoAngle, 1.0f, 0.0f, 0.0f);
+            head.setOrientation(headAngle, 1.0f, 0.0f, 0.0f);
+            armRight.setOrientation(rightArmAngle, 1.0f, 0.0f, 0.0f);
+            forearmRight.setOrientation(rightForearmAngle, 1.0f, 0.0f, 0.0f);
+            armLeft.setOrientation(leftArmAngle, 1.0f, 0.0f, 0.0f);
+            forearmLeft.setOrientation(leftForearmAngle, 1.0f, 0.0f, 0.0f);
+            thighRight.setOrientation(rightLegAngle, 1.0f, 0.0f, 0.0f);
+            shinRight.setOrientation(rightShinAngle, 1.0f, 0.0f, 0.0f);
+            thighLeft.setOrientation(leftLegAngle, 1.0f, 0.0f, 0.0f);
+            shinLeft.setOrientation(leftShinAngle, 1.0f, 0.0f, 0.0f);
         }
     }
 
     static Rig createRig(Appearance appearance) {
-        short[] p=decodeShorts(POSITION_DATA,VERTEX_COUNT*3);
-        short[] uv=decodeShorts(UV_DATA,VERTEX_COUNT*2);
-        for(int i=1;i<uv.length;i+=2) uv[i]=(short)(10000-uv[i]);
-        byte[] n=decodeBytes(NORMAL_DATA,VERTEX_COUNT*3);
-
-        VertexArray positions=new VertexArray(VERTEX_COUNT,3,2);
-        positions.set(0,VERTEX_COUNT,p);
-        VertexArray texCoords=new VertexArray(VERTEX_COUNT,2,2);
-        texCoords.set(0,VERTEX_COUNT,uv);
-        VertexArray normals=new VertexArray(VERTEX_COUNT,3,1);
-        normals.set(0,VERTEX_COUNT,n);
-        VertexBuffer vb=new VertexBuffer();
-        vb.setPositions(positions,0.001f,null);
-        vb.setNormals(normals);
-        vb.setTexCoords(0,texCoords,0.0001f,null);
-
-        Appearance gloves=new Appearance();
-        Material white=new Material();
-        white.setColor(Material.AMBIENT,0xFFFFFFFF);
-        white.setColor(Material.DIFFUSE,0xFFFFFFFF);
-        white.setColor(Material.EMISSIVE,0xFFFFFFFF);
-        gloves.setMaterial(white);
-        PolygonMode gloveMode=new PolygonMode();
-        gloveMode.setCulling(PolygonMode.CULL_NONE);
-        gloves.setPolygonMode(gloveMode);
-
-        int[] starts={0,138,1548,2118};
-        int[] counts={138,1410,570,138};
-        IndexBuffer[] buffers=new IndexBuffer[4];
-        Appearance[] apps={gloves,appearance,appearance,gloves};
-        for(int part=0;part<4;part++) {
-            int count=counts[part];
-            int[] indices=new int[count];
-            int[] strips=new int[count/3];
-            for(int i=0;i<count;i++) indices[i]=starts[part]+i;
-            for(int i=0;i<strips.length;i++) strips[i]=3;
-            buffers[part]=new TriangleStripArray(indices,strips);
+        short[] p = decodeShorts(POSITION_DATA, VERTEX_COUNT * 3);
+        short[] uv = decodeShorts(UV_DATA, VERTEX_COUNT * 2);
+        for (int i = 1; i < uv.length; i += 2) {
+            uv[i] = (short)(10000 - uv[i]);
         }
+        byte[] normals = decodeBytes(NORMAL_DATA, VERTEX_COUNT * 3);
 
-        Group skeleton=new Group();
-        Group[] joints=new Group[JOINT_COUNT];
-        float[] bx=new float[JOINT_COUNT],by=new float[JOINT_COUNT],bz=new float[JOINT_COUNT];
-        for(int i=0;i<JOINT_COUNT;i++) {
-            joints[i]=new Group();
-            int parent=JOINT_PARENT[i];
-            if(parent<0) {
-                bx[i]=JOINT_PIVOTS[i][0]*0.001f;
-                by[i]=JOINT_PIVOTS[i][1]*0.001f;
-                bz[i]=JOINT_PIVOTS[i][2]*0.001f;
-                skeleton.addChild(joints[i]);
-            } else {
-                bx[i]=(JOINT_PIVOTS[i][0]-JOINT_PIVOTS[parent][0])*0.001f;
-                by[i]=(JOINT_PIVOTS[i][1]-JOINT_PIVOTS[parent][1])*0.001f;
-                bz[i]=(JOINT_PIVOTS[i][2]-JOINT_PIVOTS[parent][2])*0.001f;
-                joints[parent].addChild(joints[i]);
-            }
-            joints[i].setTranslation(bx[i],by[i],bz[i]);
-        }
+        VertexArray positions = new VertexArray(VERTEX_COUNT, 3, 2);
+        positions.set(0, VERTEX_COUNT, p);
+        VertexArray texCoords = new VertexArray(VERTEX_COUNT, 2, 2);
+        texCoords.set(0, VERTEX_COUNT, uv);
+        VertexArray normalArray = new VertexArray(VERTEX_COUNT, 3, 1);
+        normalArray.set(0, VERTEX_COUNT, normals);
 
-        SkinnedMesh skin=new SkinnedMesh(vb,buffers,apps,skeleton);
-        Group root=new Group();
-        root.addChild(skin);
-        addSkinWeights(skin,joints,p);
-        return new Rig(root,joints,bx,by,bz);
+        VertexBuffer vb = new VertexBuffer();
+        vb.setPositions(positions, 0.001f, null);
+        vb.setNormals(normalArray);
+        vb.setTexCoords(0, texCoords, 0.0001f, null);
+
+        Appearance gloveAppearance = new Appearance();
+        Material gloveMaterial = new Material();
+        gloveMaterial.setColor(Material.AMBIENT, 0xFFFFFFFF);
+        gloveMaterial.setColor(Material.DIFFUSE, 0xFFFFFFFF);
+        gloveMaterial.setColor(Material.EMISSIVE, 0xFFFFFFFF);
+        gloveAppearance.setMaterial(gloveMaterial);
+        PolygonMode glovePolygons = new PolygonMode();
+        glovePolygons.setCulling(PolygonMode.CULL_NONE);
+        gloveAppearance.setPolygonMode(glovePolygons);
+
+        Group root = new Group();
+
+        // Torso pivot is at the waist/chest junction. The head and arms are
+        // children of this node, just like the original SM64 GeoLayout.
+        Group torso = new Group();
+        torso.setTranslation(0.0f, 0.48f, 0.0f);
+        root.addChild(torso);
+        Mesh torsoMesh = partMesh(vb, 46, 72, appearance);
+        torsoMesh.setTranslation(0.0f, -0.48f, 0.0f);
+        torso.addChild(torsoMesh);
+
+        Group head = new Group();
+        head.setTranslation(0.0f, 0.22f, 0.0f);
+        torso.addChild(head);
+        Mesh headMesh = partMesh(vb, 118, 118, appearance);
+        headMesh.setTranslation(0.0f, -0.70f, 0.0f);
+        head.addChild(headMesh);
+        Mesh capMesh = partMesh(vb, 516, 190, appearance);
+        capMesh.setTranslation(0.0f, -0.70f, 0.0f);
+        head.addChild(capMesh);
+
+        // Mario's right side is the negative-X side in this OBJ.
+        Group armRight = new Group();
+        armRight.setTranslation(-0.22f, 0.38f, -0.07f);
+        torso.addChild(armRight);
+        Mesh upperRight = partMesh(vb, 300, 36, appearance);
+        upperRight.setTranslation(0.22f, -0.86f, 0.07f);
+        armRight.addChild(upperRight);
+        Group forearmRight = new Group();
+        forearmRight.setTranslation(-0.20f, 0.0f, 0.0f);
+        armRight.addChild(forearmRight);
+        Mesh lowerRight = partMesh(vb, 336, 28, appearance);
+        lowerRight.setTranslation(0.42f, -0.86f, 0.07f);
+        forearmRight.addChild(lowerRight);
+        Mesh gloveRight = partMesh(vb, 0, 46, gloveAppearance);
+        gloveRight.setTranslation(0.42f, -0.86f, 0.07f);
+        forearmRight.addChild(gloveRight);
+
+        Group armLeft = new Group();
+        armLeft.setTranslation(0.22f, 0.38f, -0.07f);
+        torso.addChild(armLeft);
+        Mesh upperLeft = partMesh(vb, 236, 36, appearance);
+        upperLeft.setTranslation(-0.22f, -0.86f, 0.07f);
+        armLeft.addChild(upperLeft);
+        Group forearmLeft = new Group();
+        forearmLeft.setTranslation(0.20f, 0.0f, 0.0f);
+        armLeft.addChild(forearmLeft);
+        Mesh lowerLeft = partMesh(vb, 272, 28, appearance);
+        lowerLeft.setTranslation(-0.42f, -0.86f, 0.07f);
+        forearmLeft.addChild(lowerLeft);
+        Mesh gloveLeft = partMesh(vb, 706, 46, gloveAppearance);
+        gloveLeft.setTranslation(-0.42f, -0.86f, 0.07f);
+        forearmLeft.addChild(gloveLeft);
+
+        // Independent three-piece legs: thigh, shin and shoe.
+        Group thighRight = new Group();
+        thighRight.setTranslation(0.13f, 0.55f, -0.09f);
+        root.addChild(thighRight);
+        Mesh thighRightMesh = partMesh(vb, 364, 30, appearance);
+        thighRightMesh.setTranslation(-0.13f, -0.55f, 0.09f);
+        thighRight.addChild(thighRightMesh);
+        Group shinRight = new Group();
+        shinRight.setTranslation(0.0f, -0.21f, 0.0f);
+        thighRight.addChild(shinRight);
+        Mesh shinRightMesh = partMesh(vb, 394, 20, appearance);
+        shinRightMesh.setTranslation(-0.13f, -0.34f, 0.09f);
+        shinRight.addChild(shinRightMesh);
+        Group shoeRight = new Group();
+        shoeRight.setTranslation(0.0f, -0.25f, 0.0f);
+        shinRight.addChild(shoeRight);
+        Mesh shoeRightMesh = partMesh(vb, 414, 26, appearance);
+        shoeRightMesh.setTranslation(-0.13f, -0.09f, 0.09f);
+        shoeRight.addChild(shoeRightMesh);
+
+        Group thighLeft = new Group();
+        thighLeft.setTranslation(-0.14f, 0.55f, -0.09f);
+        root.addChild(thighLeft);
+        Mesh thighLeftMesh = partMesh(vb, 440, 30, appearance);
+        thighLeftMesh.setTranslation(0.14f, -0.55f, 0.09f);
+        thighLeft.addChild(thighLeftMesh);
+        Group shinLeft = new Group();
+        shinLeft.setTranslation(0.0f, -0.21f, 0.0f);
+        thighLeft.addChild(shinLeft);
+        Mesh shinLeftMesh = partMesh(vb, 470, 20, appearance);
+        shinLeftMesh.setTranslation(0.14f, -0.34f, 0.09f);
+        shinLeft.addChild(shinLeftMesh);
+        Group shoeLeft = new Group();
+        shoeLeft.setTranslation(0.0f, -0.25f, 0.0f);
+        shinLeft.addChild(shoeLeft);
+        Mesh shoeLeftMesh = partMesh(vb, 490, 26, appearance);
+        shoeLeftMesh.setTranslation(0.14f, -0.09f, 0.09f);
+        shoeLeft.addChild(shoeLeftMesh);
+
+        return new Rig(root, torso, head, armRight, forearmRight,
+                armLeft, forearmLeft, thighRight, shinRight, thighLeft, shinLeft);
     }
 
-    private static void addSkinWeights(SkinnedMesh skin,Group[] joints,short[] p) {
-        for(int bone=0;bone<JOINT_COUNT;bone++) {
-            int first=-1,lastWeight=0;
-            for(int v=0;v<=VERTEX_COUNT;v++) {
-                int weight=v==VERTEX_COUNT ? 0 : vertexWeight(bone,v,p);
-                if(weight!=lastWeight) {
-                    if(first>=0) skin.addTransform(joints[bone],lastWeight,first,v-first);
-                    first=weight>0 ? v : -1;
-                    lastWeight=weight;
-                }
-            }
+    private static Mesh partMesh(VertexBuffer vb, int firstFace,
+                                 int faceCount, Appearance appearance) {
+        int vertexCount = faceCount * 3;
+        int[] indices = new int[vertexCount];
+        int[] strips = new int[faceCount];
+        int firstVertex = firstFace * 3;
+        for (int i = 0; i < vertexCount; i++) {
+            indices[i] = firstVertex + i;
         }
-    }
-
-    private static int vertexWeight(int bone,int v,short[] p) {
-        int region;
-        if(v<138) region=8;
-        else if(v<354) region=0;
-        else if(v<708) region=2;
-        else if(v<816) region=3;
-        else if(v<900) region=4;
-        else if(v<1008) region=6;
-        else if(v<1092) region=7;
-        else if(v<1182) region=9;
-        else if(v<1242) region=10;
-        else if(v<1320) region=11;
-        else if(v<1410) region=12;
-        else if(v<1470) region=13;
-        else if(v<1548) region=14;
-        else if(v<2118) region=15; // cap
-        else region=5;
-
-        if(region==0) {
-            // At each body seam, blend with the nearest adjacent joint only.
-            // This keeps every vertex to a maximum of two bone influences.
-            int neck=proximityWeight(v,p,NECK,70.0f,125.0f);
-            int rightHip=proximityWeight(v,p,R_HIP,60.0f,130.0f);
-            int leftHip=proximityWeight(v,p,L_HIP,60.0f,130.0f);
-            int seamBone=NECK;
-            int seamWeight=neck;
-            if(rightHip>seamWeight) { seamBone=R_HIP; seamWeight=rightHip; }
-            if(leftHip>seamWeight) { seamBone=L_HIP; seamWeight=leftHip; }
-            int base=255-seamWeight;
-            int torsoBase=quantizeWeight(blendWeight(p[v*3+1],520.0f,620.0f));
-            int torso=base*torsoBase/255;
-            int pelvis=base-torso;
-            int baseBone=torso>=pelvis ? TORSO : PELVIS;
-            if(bone==seamBone) return seamWeight;
-            if(bone==baseBone) return base;
-            return 0;
+        for (int i = 0; i < faceCount; i++) {
+            strips[i] = 3;
         }
-        if(region==15) return bone==NECK ? 255 : 0;
-        if(region==2) {
-            // Head vertices blend into the nearer shoulder around the seam.
-            int leftShoulder=proximityWeight(v,p,L_SHOULDER,70.0f,125.0f);
-            int rightShoulder=proximityWeight(v,p,R_SHOULDER,70.0f,125.0f);
-            if(v>=1548) return bone==NECK ? 255 : 0;
-            int seamBone=leftShoulder>=rightShoulder ? L_SHOULDER : R_SHOULDER;
-            int seamWeight=leftShoulder>=rightShoulder ? leftShoulder : rightShoulder;
-            if(bone==seamBone) return seamWeight;
-            if(bone==NECK) return 255-seamWeight;
-            return 0;
-        }
-        if(region==8) return bone==R_HAND ? 255 : 0;
-        if(region==5) return bone==L_HAND ? 255 : 0;
-        if(region==11) return bone==R_FOOT ? 255 : 0;
-        if(region==14) return bone==L_FOOT ? 255 : 0;
-
-        int a=-1,b=-1,first=-1,second=-1;
-        if(region==3) { a=L_SHOULDER;b=L_ELBOW;first=a;second=b; }
-        else if(region==4) { a=L_ELBOW;b=L_HAND;first=a;second=b; }
-        else if(region==6) { a=R_SHOULDER;b=R_ELBOW;first=a;second=b; }
-        else if(region==7) { a=R_ELBOW;b=R_HAND;first=a;second=b; }
-        else if(region==9) { a=R_HIP;b=R_KNEE;first=a;second=b; }
-        else if(region==10) { a=R_KNEE;b=R_FOOT;first=a;second=b; }
-        else if(region==12) { a=L_HIP;b=L_KNEE;first=a;second=b; }
-        else if(region==13) { a=L_KNEE;b=L_FOOT;first=a;second=b; }
-        if(a<0 || (bone!=first && bone!=second)) return 0;
-
-        float ax=JOINT_PIVOTS[a][0],ay=JOINT_PIVOTS[a][1],az=JOINT_PIVOTS[a][2];
-        float dx=JOINT_PIVOTS[b][0]-ax,dy=JOINT_PIVOTS[b][1]-ay,dz=JOINT_PIVOTS[b][2]-az;
-        float len=dx*dx+dy*dy+dz*dz;
-        float vx=p[v*3]-ax,vy=p[v*3+1]-ay,vz=p[v*3+2]-az;
-        float t=len>0.0001f ? (vx*dx+vy*dy+vz*dz)/len : 0.0f;
-        if(t<0.0f) t=0.0f;
-        if(t>1.0f) t=1.0f;
-        int distal=quantizeWeight(blendWeight(t,0.58f,1.0f));
-        return bone==first ? 255-distal : distal;
-    }
-
-    private static int proximityWeight(int vertex,short[] p,int joint,
-                                       float fullRadius,float zeroRadius) {
-        float dx=p[vertex*3]-JOINT_PIVOTS[joint][0];
-        float dy=p[vertex*3+1]-JOINT_PIVOTS[joint][1];
-        float dz=p[vertex*3+2]-JOINT_PIVOTS[joint][2];
-        float distance=(float)Math.sqrt(dx*dx+dy*dy+dz*dz);
-        if(distance<=fullRadius) return 255;
-        if(distance>=zeroRadius) return 0;
-        return quantizeWeight((int)(((zeroRadius-distance)/
-                (zeroRadius-fullRadius))*255.0f));
-    }
-
-    private static int blendWeight(float value,float start,float end) {
-        if(value<=start) return 0;
-        if(value>=end) return 255;
-        return (int)(((value-start)/(end-start))*255.0f);
-    }
-
-    private static int quantizeWeight(int value) {
-        if(value<=0) return 0;
-        if(value>=255) return 255;
-        int q=((value+8)/16)*16;
-        return q>255 ? 255 : q;
+        TriangleStripArray triangles = new TriangleStripArray(indices, strips);
+        return new Mesh(vb, new IndexBuffer[] {triangles},
+                new Appearance[] {appearance});
     }
 
     private MarioModel() {}
@@ -428,5 +357,55 @@ final class MarioModel {
         return result;
     }
 
+    static Mesh createMesh(Appearance appearance) {
+        short[] p = decodeShorts(POSITION_DATA, VERTEX_COUNT * 3);
+        short[] uv = decodeShorts(UV_DATA, VERTEX_COUNT * 2);
+        // OBJ images use a bottom-left UV origin; flip V for the Java ME texture.
+        for (int i = 1; i < uv.length; i += 2) {
+            uv[i] = (short)(10000 - uv[i]);
+        }
+        byte[] normals = decodeBytes(NORMAL_DATA, VERTEX_COUNT * 3);
 
+        VertexArray positions = new VertexArray(VERTEX_COUNT, 3, 2);
+        positions.set(0, VERTEX_COUNT, p);
+        VertexArray texCoords = new VertexArray(VERTEX_COUNT, 2, 2);
+        texCoords.set(0, VERTEX_COUNT, uv);
+        VertexArray normalArray = new VertexArray(VERTEX_COUNT, 3, 1);
+        normalArray.set(0, VERTEX_COUNT, normals);
+
+        VertexBuffer vb = new VertexBuffer();
+        vb.setPositions(positions, 0.001f, null);
+        vb.setNormals(normalArray);
+        vb.setTexCoords(0, texCoords, 0.0001f, null);
+
+        // The OBJ contains two untextured fist objects, 46 triangles each.
+        // Keep them as separate submeshes so their gloves render pure white.
+        int[] starts = new int[] {0, 138, 1548, 2118};
+        int[] counts = new int[] {138, 1410, 570, 138};
+        IndexBuffer[] buffers = new IndexBuffer[4];
+        Appearance[] appearances = new Appearance[4];
+        for (int part = 0; part < 4; part++) {
+            int count = counts[part];
+            int[] indices = new int[count];
+            int[] strips = new int[count / 3];
+            for (int i = 0; i < count; i++) indices[i] = starts[part] + i;
+            for (int i = 0; i < strips.length; i++) strips[i] = 3;
+            buffers[part] = new TriangleStripArray(indices, strips);
+            if (part == 0 || part == 3) {
+                Appearance glove = new Appearance();
+                Material white = new Material();
+                white.setColor(Material.AMBIENT, 0xFFFFFFFF);
+                white.setColor(Material.DIFFUSE, 0xFFFFFFFF);
+                white.setColor(Material.EMISSIVE, 0xFFFFFFFF);
+                glove.setMaterial(white);
+                PolygonMode glovePolygons = new PolygonMode();
+                glovePolygons.setCulling(PolygonMode.CULL_NONE);
+                glove.setPolygonMode(glovePolygons);
+                appearances[part] = glove;
+            } else {
+                appearances[part] = appearance;
+            }
+        }
+        return new Mesh(vb, buffers, appearances);
+    }
 }
