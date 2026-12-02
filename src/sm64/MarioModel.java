@@ -48,14 +48,15 @@ final class MarioModel {
      * Group whose origin is placed at the joint pivot. This avoids duplicating
      * the full model and keeps the animation independent of the game loop.
      */
-    static final int ANIM_IDLE = 0;
-    static final int ANIM_WALK = 1;
-    static final int ANIM_RUN = 2;
-    static final int ANIM_JUMP = 3;
-    static final int ANIM_FALL = 4;
-    static final int ANIM_LAND = 5;
-    static final int ANIM_TURN = 6;
-    static final int ANIM_BACKWARD = 7;
+    static final int ANIM_IDLE = 197;       // MARIO_ANIM_IDLE_HEAD_CENTER
+    static final int ANIM_WALK = 72;        // MARIO_ANIM_WALKING
+    static final int ANIM_RUN = 114;        // MARIO_ANIM_RUNNING
+    static final int ANIM_JUMP = 77;        // MARIO_ANIM_SINGLE_JUMP
+    static final int ANIM_FALL = 86;        // MARIO_ANIM_GENERAL_FALL
+    static final int ANIM_LAND = 87;        // MARIO_ANIM_GENERAL_LAND
+    static final int ANIM_TURN_LEFT = 127;  // MARIO_ANIM_SIDESTEP_LEFT
+    static final int ANIM_TURN_RIGHT = 128; // MARIO_ANIM_SIDESTEP_RIGHT
+    static final int ANIM_BACKWARD = 72;    // Reuse the original walk cycle
 
     static final class Rig {
         final Group root;
