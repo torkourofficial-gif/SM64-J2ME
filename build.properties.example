@@ -1,0 +1,4 @@
+# Copy this file to build.properties and adjust the paths for your Java ME SDK.
+# Example paths only; use the jars supplied by your own SDK/emulator.
+midp.bootclasspath=/path/to/midpapi20.jar
+m3g.jar=/path/to/jsr184.jar
