@@ -5,6 +5,7 @@ import java.util.Vector;
 import javax.microedition.lcdui.Canvas;
 import javax.microedition.lcdui.Display;
 import javax.microedition.lcdui.Graphics;
+import javax.microedition.lcdui.Font;
 import javax.microedition.lcdui.Image;
 import javax.microedition.m3g.*;
 
@@ -54,9 +55,7 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             try {
                 buildScene();
             } catch (Throwable e) {
-                String message = e.getMessage();
-                loadError = loadStage + ": " + e.getClass().getName();
-                if (message != null && message.length() > 0) loadError += " - " + message;
+                captureError(loadStage, e);
             }
         }
 
@@ -271,25 +270,86 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             }
         }
 
-        protected void paint(Graphics g) {
-            if (loadError != null) {
-                g.setColor(0x101820);
-                g.fillRect(0, 0, getWidth(), getHeight());
-                g.setColor(0xFFFFFF);
-                g.drawString("SM64-J2ME", 8, 8, Graphics.TOP | Graphics.LEFT);
-                g.drawString("Could not load:", 8, 34, Graphics.TOP | Graphics.LEFT);
-                int y = 52;
-                int maxChars = (getWidth() - 16) / 6;
-                if (maxChars < 8) maxChars = 8;
-                int pos = 0;
-                while (pos < loadError.length() && y < getHeight() - 12) {
-                    int end = pos + maxChars;
-                    if (end > loadError.length()) end = loadError.length();
-                    g.drawString(loadError.substring(pos, end), 8, y,
+        private void captureError(String stage, Throwable e) {
+            String message = e.getMessage();
+            loadError = stage + "\n" + e.getClass().getName();
+            if (message != null && message.length() > 0) {
+                loadError += "\n" + message;
+            } else {
+                loadError += "\n(no additional message)";
+            }
+        }
+
+        private void drawErrorWindow(Graphics g) {
+            int sw = getWidth();
+            int sh = getHeight();
+            int margin = 8;
+            int panelW = sw - margin * 2;
+            if (panelW > 300) panelW = 300;
+            if (panelW < 40) panelW = sw;
+            int panelX = (sw - panelW) / 2;
+            int panelY = sh / 2 - 65;
+            if (panelY < 4) panelY = 4;
+            int innerX = panelX + 9;
+            int textW = panelW - 18;
+            Font font = Font.getDefaultFont();
+            int lineH = font.getHeight() + 3;
+
+            g.setColor(0x080D16);
+            g.fillRect(0, 0, sw, sh);
+            g.setColor(0x303030);
+            g.fillRect(panelX + 2, panelY + 2, panelW, 132);
+            g.setColor(0xD0D0D0);
+            g.fillRect(panelX, panelY, panelW, 132);
+            g.setColor(0x7D1010);
+            g.fillRect(panelX, panelY, panelW, 23);
+            g.setColor(0xFFFFFF);
+            g.drawString("SM64-J2ME - ERROR", innerX, panelY + 4,
+                    Graphics.TOP | Graphics.LEFT);
+
+            g.setColor(0x202020);
+            g.drawString("An exception occurred:", innerX, panelY + 30,
+                    Graphics.TOP | Graphics.LEFT);
+
+            int y = panelY + 49;
+            int maxY = panelY + 111;
+            String source = loadError == null ? "Unknown error" : loadError;
+            int start = 0;
+            while (start < source.length() && y + lineH <= maxY) {
+                int newline = source.indexOf('\n', start);
+                int segmentEnd = newline < 0 ? source.length() : newline;
+                if (segmentEnd == start) {
+                    y += lineH;
+                    start++;
+                    continue;
+                }
+                int pos = start;
+                while (pos < segmentEnd && y + lineH <= maxY) {
+                    int end = pos;
+                    int lastSpace = -1;
+                    while (end < segmentEnd) {
+                        if (font.stringWidth(source.substring(pos, end + 1)) > textW) break;
+                        if (source.charAt(end) == ' ') lastSpace = end;
+                        end++;
+                    }
+                    if (end == pos) end++;
+                    else if (end < segmentEnd && lastSpace >= pos) end = lastSpace + 1;
+                    g.drawString(source.substring(pos, end), innerX, y,
                             Graphics.TOP | Graphics.LEFT);
                     pos = end;
-                    y += 16;
+                    while (pos < segmentEnd && source.charAt(pos) == ' ') pos++;
+                    y += lineH;
                 }
+                start = segmentEnd + 1;
+            }
+            g.setColor(0x404040);
+            g.drawString("Please send a photo of this window.",
+                    innerX, panelY + 116, Graphics.TOP | Graphics.LEFT);
+        }
+
+        protected void paint(Graphics g) {
+            if (loadError != null) {
+                drawErrorWindow(g);
                 return;
             }
             if (renderer == null || world == null) return;
@@ -297,12 +357,14 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
                 renderer.bindTarget(g);
                 renderer.setViewport(0, 0, getWidth(), getHeight());
                 renderer.render(world);
-            } catch (Exception e) {
-                g.setColor(0xFFFFFF);
-                g.drawString("3D render error: " + e.toString(), 2, 2,
-                        Graphics.TOP | Graphics.LEFT);
+            } catch (Throwable e) {
+                captureError("3D rendering", e);
             } finally {
                 try { renderer.releaseTarget(); } catch (Exception ignored) {}
+            }
+            if (loadError != null) {
+                drawErrorWindow(g);
+                return;
             }
             g.setColor(0xFFFFFFFF);
             g.drawString("SM64-J2ME  |  8/2/4/6 move  5 jump",
