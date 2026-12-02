@@ -1,9 +1,6 @@
 package sm64;
 
-import java.io.BufferedReader;
 import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.util.StringTokenizer;
 import java.util.Vector;
 import javax.microedition.lcdui.Canvas;
 import javax.microedition.lcdui.Display;
@@ -65,6 +62,7 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
                 paused = false;
                 return;
             }
+            if (thread != null) return;
             running = true;
             paused = false;
             thread = new Thread(this);
@@ -77,22 +75,24 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
 
         synchronized void stop() {
             running = false;
-            if (thread != null) {
-                try { thread.join(250); } catch (Exception ignored) {}
-                thread = null;
-            }
+            paused = false;
+            // CLDC does not guarantee the timed Thread.join(long) overload.
+            // The loop exits by itself; run() clears the thread reference.
         }
 
         public void run() {
             while (running) {
-                long start = System.currentTimeMillis();
+                long frameStart = System.currentTimeMillis();
                 if (!paused && loadError == null) updateGame();
                 repaint();
                 serviceRepaints();
-                long wait = 33 - (System.currentTimeMillis() - start);
+                long wait = 33 - (System.currentTimeMillis() - frameStart);
                 if (wait > 0) {
                     try { Thread.sleep(wait); } catch (InterruptedException ignored) {}
                 }
+            }
+            synchronized (this) {
+                if (thread == Thread.currentThread()) thread = null;
             }
         }
 
@@ -180,56 +180,88 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             return new Mesh(vb, new IndexBuffer[] {triangles}, new Appearance[] {a});
         }
 
+        private String readOBJLine(InputStream in) throws Exception {
+            StringBuffer line = new StringBuffer();
+            int ch;
+            while ((ch = in.read()) != -1) {
+                if (ch == 10) break;
+                if (ch != 13) line.append((char)ch);
+            }
+            if (ch == -1 && line.length() == 0) return null;
+            return line.toString();
+        }
+
+        private String nextToken(String line, int[] cursor) {
+            int length = line.length();
+            while (cursor[0] < length && line.charAt(cursor[0]) <= ' ')
+                cursor[0]++;
+            if (cursor[0] >= length) return null;
+            int begin = cursor[0];
+            while (cursor[0] < length && line.charAt(cursor[0]) > ' ')
+                cursor[0]++;
+            return line.substring(begin, cursor[0]);
+        }
+
         private Mesh loadOBJ(String path, Appearance appearance) throws Exception {
             InputStream in = getClass().getResourceAsStream(path);
             if (in == null) throw new Exception("Missing resource: " + path);
-            BufferedReader reader = new BufferedReader(new InputStreamReader(in));
             Vector vertices = new Vector();
             Vector texCoords = new Vector();
             Vector vertexNormals = new Vector();
             Vector faces = new Vector();
             String line;
-            while ((line = reader.readLine()) != null) {
+            while ((line = readOBJLine(in)) != null) {
                 line = line.trim();
                 if (line.length() == 0 || line.charAt(0) == '#') continue;
-                StringTokenizer st = new StringTokenizer(line);
-                String kind = st.nextToken();
+                int[] cursor = new int[] {0};
+                String kind = nextToken(line, cursor);
                 if ("v".equals(kind)) {
                     float[] v = new float[3];
-                    v[0] = Float.parseFloat(st.nextToken());
-                    v[1] = Float.parseFloat(st.nextToken());
-                    v[2] = Float.parseFloat(st.nextToken());
+                    v[0] = Float.parseFloat(nextToken(line, cursor));
+                    v[1] = Float.parseFloat(nextToken(line, cursor));
+                    v[2] = Float.parseFloat(nextToken(line, cursor));
                     vertices.addElement(v);
                 } else if ("vt".equals(kind)) {
                     float[] uv = new float[2];
-                    uv[0] = Float.parseFloat(st.nextToken());
-                    uv[1] = Float.parseFloat(st.nextToken());
+                    uv[0] = Float.parseFloat(nextToken(line, cursor));
+                    uv[1] = Float.parseFloat(nextToken(line, cursor));
                     texCoords.addElement(uv);
                 } else if ("vn".equals(kind)) {
                     float[] normal = new float[3];
-                    normal[0] = Float.parseFloat(st.nextToken());
-                    normal[1] = Float.parseFloat(st.nextToken());
-                    normal[2] = Float.parseFloat(st.nextToken());
+                    normal[0] = Float.parseFloat(nextToken(line, cursor));
+                    normal[1] = Float.parseFloat(nextToken(line, cursor));
+                    normal[2] = Float.parseFloat(nextToken(line, cursor));
                     vertexNormals.addElement(normal);
                 } else if ("f".equals(kind)) {
-                    int count = st.countTokens();
+                    Vector faceVertices = new Vector();
+                    Vector faceTexCoords = new Vector();
+                    Vector faceNormals = new Vector();
+                    String token;
+                    while ((token = nextToken(line, cursor)) != null) {
+                        int slash1 = token.indexOf('/');
+                        int slash2 = token.indexOf('/', slash1 + 1);
+                        if (slash1 <= 0 || slash2 < 0)
+                            throw new Exception("Invalid OBJ face: " + token);
+                        int vi = Integer.parseInt(token.substring(0, slash1)) - 1;
+                        int ti = Integer.parseInt(token.substring(slash1 + 1, slash2)) - 1;
+                        int ni = Integer.parseInt(token.substring(slash2 + 1)) - 1;
+                        faceVertices.addElement(new Integer(vi));
+                        faceTexCoords.addElement(new Integer(ti));
+                        faceNormals.addElement(new Integer(ni));
+                    }
+                    int count = faceVertices.size();
                     int[] vi = new int[count];
                     int[] ti = new int[count];
                     int[] ni = new int[count];
                     for (int i = 0; i < count; i++) {
-                        String token = st.nextToken();
-                        int slash1 = token.indexOf('/');
-                        int slash2 = token.indexOf('/', slash1 + 1);
-                        vi[i] = Integer.parseInt(token.substring(0, slash1)) - 1;
-                        ti[i] = Integer.parseInt(token.substring(slash1 + 1,
-                                slash2 < 0 ? token.length() : slash2)) - 1;
-                        ni[i] = slash2 < 0 ? 0 :
-                                Integer.parseInt(token.substring(slash2 + 1)) - 1;
+                        vi[i] = ((Integer)faceVertices.elementAt(i)).intValue();
+                        ti[i] = ((Integer)faceTexCoords.elementAt(i)).intValue();
+                        ni[i] = ((Integer)faceNormals.elementAt(i)).intValue();
                     }
-                    faces.addElement(new Face(vi, ti, ni));
+                    if (count >= 3) faces.addElement(new Face(vi, ti, ni));
                 }
             }
-            reader.close();
+            in.close();
 
             if (vertices.size() == 0 || faces.size() == 0 || texCoords.size() == 0)
                 throw new Exception("Mario OBJ has no usable geometry/UVs");
@@ -262,9 +294,11 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             for (int i = 0; i < faces.size(); i++) {
                 Face f = (Face)faces.elementAt(i);
                 for (int tri = 1; tri < f.v.length - 1; tri++) {
-                    int[] corners = new int[] {0, tri, tri + 1};
+                    int c0 = 0;
+                    int c1 = tri;
+                    int c2 = tri + 1;
                     for (int c = 0; c < 3; c++) {
-                        int corner = corners[c];
+                        int corner = c == 0 ? c0 : (c == 1 ? c1 : c2);
                         float[] v = (float[])vertices.elementAt(f.v[corner]);
                         float[] t = (float[])texCoords.elementAt(f.t[corner]);
                         float[] normal = (float[])vertexNormals.elementAt(f.n[corner]);
@@ -299,7 +333,7 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
                     new Appearance[] {appearance});
         }
 
-        private void updateGame() {
+                private void updateGame() {
             float dx = 0.0f, dz = 0.0f;
             if (up) dz += 1.0f;
             if (down) dz -= 1.0f;
