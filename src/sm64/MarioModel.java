@@ -39,6 +39,286 @@ final class MarioModel {
         "6A00456A004558E9570AA557CD4AA8DB70D3334AA8DB70D32570D3334AA8AE4741005D55DB70D334525100FD7E58E95758E95700FD7E0AA557CC525100FD7E345251F6A5570AA55700FD7EF6A55700FD7EA8E957A8E95700FD7ECC5251DB70D3005D552570D32570D3005D55524741009EB03DEF93BEF2957BE4FA3AE6932057AA2057AA43F29663CBC72057AAC4EF9243F2962057AA3AE693C4EF9263CBC77BE4FA2057AA009EB0BEF29543F29643F2965CC7C063CBC7009EB043F296C4EF927BE4FA63CBC72286FC3DEF93C6E693E057AAE057AA85E4FA9DCBC7C6E69385E4FAE057AA3DEF93E057AABEF2959DCBC7BEF295E057AADE86FC9DCBC785E4FA85E4FAC6E693EB85ED85E4FAEB85EDDE86FC9DCBC7A3C7C0BEF295009EB0DE86FCEB85ED009EB0C4EF921685ED1685ED2286FC009EB0EB85EDC6E6933DEF93EB85ED3DEF93009EB01685ED3AE6937BE4FA2286FC1685ED7BE4FAC4EF923AE6931685EDDF7A04FD7E020F257800913B1696C0C891EC0A2C8AFD7E02DF7A040F2578FD7E02486800486800FD7E020A2C8A0A2C8A1696C0E79CB8E79CB81696C000913BE59A4500913B0F2578DF7A04446A01422099432863446A01DF7A04FF84E654A3F05FBA2B54A3F036A5BC7BEBEFF8B69AD72F9242209942209936A5BCF8B69AFE9D4F5FBA2B432863FF84E6C891ECF8B69A36A5BC54A3F0FF84E6FF84E6F8B69A36A5BC4220997BEBEF36A5BC54A3F07BEBEF5FBA2B5FBA2B7BEBEF4328634328637BEBEF446A01446A017BEBEF422099FF84E65FBA2BFE9D4FFE9D4F432863D82E6FD82E6F432863DF7A04DF7A04422099D72F92890E28820300E59A45E59A45820300E79CB8E79CB8820300880EDA880EDA820300903A01903A01820300890E280F25785A1756E59A4500913BE59A45E79CB8E79CB8561BA80A2C8A0A2C8A561BA84868004868005A17560F25780A2C8ADF7A04D72F920F2578D82E6FDF7A0400913BC891ECFE9D4FD82E6F0F257800913BC891ECFF84E6FE9D4F00913BFE9D4FD82E6FD72F92F8B69A1696C01696C00A2C8AD72F92F8B69AC891EC1696C0"
     };
 
+
+    /*
+     * Lightweight articulated Mario rig.
+     *
+     * The OBJ was split by its disconnected triangle islands. All parts keep
+     * the original shared vertex data, UVs and normals; each joint is an M3G
+     * Group whose origin is placed at the joint pivot. This avoids duplicating
+     * the full model and keeps the animation independent of the game loop.
+     */
+    static final int ANIM_IDLE = 0;
+    static final int ANIM_WALK = 1;
+    static final int ANIM_RUN = 2;
+    static final int ANIM_JUMP = 3;
+    static final int ANIM_FALL = 4;
+    static final int ANIM_LAND = 5;
+    static final int ANIM_TURN = 6;
+    static final int ANIM_BACKWARD = 7;
+
+    static final class Rig {
+        final Group root;
+        private final Group torso;
+        private final Group head;
+        private final Group armRight;
+        private final Group forearmRight;
+        private final Group armLeft;
+        private final Group forearmLeft;
+        private final Group thighRight;
+        private final Group shinRight;
+        private final Group thighLeft;
+        private final Group shinLeft;
+
+        Rig(Group root, Group torso, Group head,
+            Group armRight, Group forearmRight,
+            Group armLeft, Group forearmLeft,
+            Group thighRight, Group shinRight,
+            Group thighLeft, Group shinLeft) {
+            this.root = root;
+            this.torso = torso;
+            this.head = head;
+            this.armRight = armRight;
+            this.forearmRight = forearmRight;
+            this.armLeft = armLeft;
+            this.forearmLeft = forearmLeft;
+            this.thighRight = thighRight;
+            this.shinRight = shinRight;
+            this.thighLeft = thighLeft;
+            this.shinLeft = shinLeft;
+        }
+
+        void animate(int action, float phase) {
+            float wave = (float)Math.sin(phase);
+            float opposite = (float)Math.sin(phase + 3.1415926f);
+            float torsoAngle = 0.0f;
+            float headAngle = 0.0f;
+            float rightArmAngle = 0.0f;
+            float leftArmAngle = 0.0f;
+            float rightForearmAngle = 0.0f;
+            float leftForearmAngle = 0.0f;
+            float rightLegAngle = 0.0f;
+            float leftLegAngle = 0.0f;
+            float rightShinAngle = 0.0f;
+            float leftShinAngle = 0.0f;
+
+            if (action == ANIM_WALK || action == ANIM_BACKWARD) {
+                float direction = action == ANIM_BACKWARD ? -1.0f : 1.0f;
+                rightLegAngle = wave * 27.0f * direction;
+                leftLegAngle = opposite * 27.0f * direction;
+                rightArmAngle = opposite * 23.0f * direction;
+                leftArmAngle = wave * 23.0f * direction;
+                rightShinAngle = (wave < 0.0f ? -wave : 0.0f) * 24.0f;
+                leftShinAngle = (opposite < 0.0f ? -opposite : 0.0f) * 24.0f;
+                torsoAngle = wave * 2.0f;
+            } else if (action == ANIM_RUN) {
+                rightLegAngle = wave * 43.0f;
+                leftLegAngle = opposite * 43.0f;
+                rightArmAngle = opposite * 37.0f;
+                leftArmAngle = wave * 37.0f;
+                rightForearmAngle = 18.0f;
+                leftForearmAngle = 18.0f;
+                rightShinAngle = (wave < 0.0f ? -wave : 0.0f) * 38.0f;
+                leftShinAngle = (opposite < 0.0f ? -opposite : 0.0f) * 38.0f;
+                torsoAngle = -5.0f;
+            } else if (action == ANIM_JUMP) {
+                torsoAngle = -8.0f;
+                rightArmAngle = -68.0f;
+                leftArmAngle = -68.0f;
+                rightForearmAngle = -12.0f;
+                leftForearmAngle = -12.0f;
+                rightLegAngle = 24.0f;
+                leftLegAngle = 24.0f;
+                rightShinAngle = -30.0f;
+                leftShinAngle = -30.0f;
+                headAngle = 5.0f;
+            } else if (action == ANIM_FALL) {
+                torsoAngle = 9.0f;
+                rightArmAngle = -88.0f;
+                leftArmAngle = -88.0f;
+                rightForearmAngle = 18.0f;
+                leftForearmAngle = -18.0f;
+                rightLegAngle = 12.0f;
+                leftLegAngle = 12.0f;
+                rightShinAngle = -16.0f;
+                leftShinAngle = -16.0f;
+            } else if (action == ANIM_LAND) {
+                torsoAngle = 13.0f;
+                rightArmAngle = 18.0f;
+                leftArmAngle = 18.0f;
+                rightLegAngle = -25.0f;
+                leftLegAngle = -25.0f;
+                rightShinAngle = 38.0f;
+                leftShinAngle = 38.0f;
+            } else if (action == ANIM_TURN) {
+                rightArmAngle = -5.0f + wave * 4.0f;
+                leftArmAngle = -5.0f - wave * 4.0f;
+                torsoAngle = wave * 3.0f;
+            } else {
+                // Idle: tiny breathing and relaxed arm movement.
+                torsoAngle = wave * 1.2f;
+                rightArmAngle = wave * 2.0f;
+                leftArmAngle = opposite * 2.0f;
+                headAngle = (float)Math.sin(phase * 0.5f) * 1.2f;
+            }
+
+            torso.setOrientation(torsoAngle, 1.0f, 0.0f, 0.0f);
+            head.setOrientation(headAngle, 1.0f, 0.0f, 0.0f);
+            armRight.setOrientation(rightArmAngle, 1.0f, 0.0f, 0.0f);
+            forearmRight.setOrientation(rightForearmAngle, 1.0f, 0.0f, 0.0f);
+            armLeft.setOrientation(leftArmAngle, 1.0f, 0.0f, 0.0f);
+            forearmLeft.setOrientation(leftForearmAngle, 1.0f, 0.0f, 0.0f);
+            thighRight.setOrientation(rightLegAngle, 1.0f, 0.0f, 0.0f);
+            shinRight.setOrientation(rightShinAngle, 1.0f, 0.0f, 0.0f);
+            thighLeft.setOrientation(leftLegAngle, 1.0f, 0.0f, 0.0f);
+            shinLeft.setOrientation(leftShinAngle, 1.0f, 0.0f, 0.0f);
+        }
+    }
+
+    static Rig createRig(Appearance appearance) {
+        short[] p = decodeShorts(POSITION_DATA, VERTEX_COUNT * 3);
+        short[] uv = decodeShorts(UV_DATA, VERTEX_COUNT * 2);
+        for (int i = 1; i < uv.length; i += 2) {
+            uv[i] = (short)(10000 - uv[i]);
+        }
+        byte[] normals = decodeBytes(NORMAL_DATA, VERTEX_COUNT * 3);
+
+        VertexArray positions = new VertexArray(VERTEX_COUNT, 3, 2);
+        positions.set(0, VERTEX_COUNT, p);
+        VertexArray texCoords = new VertexArray(VERTEX_COUNT, 2, 2);
+        texCoords.set(0, VERTEX_COUNT, uv);
+        VertexArray normalArray = new VertexArray(VERTEX_COUNT, 3, 1);
+        normalArray.set(0, VERTEX_COUNT, normals);
+
+        VertexBuffer vb = new VertexBuffer();
+        vb.setPositions(positions, 0.001f, null);
+        vb.setNormals(normalArray);
+        vb.setTexCoords(0, texCoords, 0.0001f, null);
+
+        Appearance gloveAppearance = new Appearance();
+        Material gloveMaterial = new Material();
+        gloveMaterial.setColor(Material.AMBIENT, 0xFFFFFFFF);
+        gloveMaterial.setColor(Material.DIFFUSE, 0xFFFFFFFF);
+        gloveMaterial.setColor(Material.EMISSIVE, 0xFFFFFFFF);
+        gloveAppearance.setMaterial(gloveMaterial);
+        PolygonMode glovePolygons = new PolygonMode();
+        glovePolygons.setCulling(PolygonMode.CULL_NONE);
+        gloveAppearance.setPolygonMode(glovePolygons);
+
+        Group root = new Group();
+
+        // Torso pivot is at the waist/chest junction. The head and arms are
+        // children of this node, just like the original SM64 GeoLayout.
+        Group torso = new Group();
+        torso.setTranslation(0.0f, 0.48f, 0.0f);
+        root.addChild(torso);
+        Mesh torsoMesh = partMesh(vb, 46, 72, appearance);
+        torsoMesh.setTranslation(0.0f, -0.48f, 0.0f);
+        torso.addChild(torsoMesh);
+
+        Group head = new Group();
+        head.setTranslation(0.0f, 0.22f, 0.0f);
+        torso.addChild(head);
+        Mesh headMesh = partMesh(vb, 118, 118, appearance);
+        headMesh.setTranslation(0.0f, -0.70f, 0.0f);
+        head.addChild(headMesh);
+        Mesh capMesh = partMesh(vb, 516, 190, appearance);
+        capMesh.setTranslation(0.0f, -0.70f, 0.0f);
+        head.addChild(capMesh);
+
+        // Mario's right side is the negative-X side in this OBJ.
+        Group armRight = new Group();
+        armRight.setTranslation(-0.22f, 0.38f, -0.07f);
+        torso.addChild(armRight);
+        Mesh upperRight = partMesh(vb, 300, 36, appearance);
+        upperRight.setTranslation(0.22f, -0.86f, 0.07f);
+        armRight.addChild(upperRight);
+        Group forearmRight = new Group();
+        forearmRight.setTranslation(-0.20f, 0.0f, 0.0f);
+        armRight.addChild(forearmRight);
+        Mesh lowerRight = partMesh(vb, 336, 28, appearance);
+        lowerRight.setTranslation(0.42f, -0.86f, 0.07f);
+        forearmRight.addChild(lowerRight);
+        Mesh gloveRight = partMesh(vb, 0, 46, gloveAppearance);
+        gloveRight.setTranslation(0.42f, -0.86f, 0.07f);
+        forearmRight.addChild(gloveRight);
+
+        Group armLeft = new Group();
+        armLeft.setTranslation(0.22f, 0.38f, -0.07f);
+        torso.addChild(armLeft);
+        Mesh upperLeft = partMesh(vb, 236, 36, appearance);
+        upperLeft.setTranslation(-0.22f, -0.86f, 0.07f);
+        armLeft.addChild(upperLeft);
+        Group forearmLeft = new Group();
+        forearmLeft.setTranslation(0.20f, 0.0f, 0.0f);
+        armLeft.addChild(forearmLeft);
+        Mesh lowerLeft = partMesh(vb, 272, 28, appearance);
+        lowerLeft.setTranslation(-0.42f, -0.86f, 0.07f);
+        forearmLeft.addChild(lowerLeft);
+        Mesh gloveLeft = partMesh(vb, 706, 46, gloveAppearance);
+        gloveLeft.setTranslation(-0.42f, -0.86f, 0.07f);
+        forearmLeft.addChild(gloveLeft);
+
+        // Independent three-piece legs: thigh, shin and shoe.
+        Group thighRight = new Group();
+        thighRight.setTranslation(0.13f, 0.55f, -0.09f);
+        root.addChild(thighRight);
+        Mesh thighRightMesh = partMesh(vb, 364, 30, appearance);
+        thighRightMesh.setTranslation(-0.13f, -0.55f, 0.09f);
+        thighRight.addChild(thighRightMesh);
+        Group shinRight = new Group();
+        shinRight.setTranslation(0.0f, -0.21f, 0.0f);
+        thighRight.addChild(shinRight);
+        Mesh shinRightMesh = partMesh(vb, 394, 20, appearance);
+        shinRightMesh.setTranslation(-0.13f, -0.34f, 0.09f);
+        shinRight.addChild(shinRightMesh);
+        Group shoeRight = new Group();
+        shoeRight.setTranslation(0.0f, -0.25f, 0.0f);
+        shinRight.addChild(shoeRight);
+        Mesh shoeRightMesh = partMesh(vb, 414, 26, appearance);
+        shoeRightMesh.setTranslation(-0.13f, -0.09f, 0.09f);
+        shoeRight.addChild(shoeRightMesh);
+
+        Group thighLeft = new Group();
+        thighLeft.setTranslation(-0.14f, 0.55f, -0.09f);
+        root.addChild(thighLeft);
+        Mesh thighLeftMesh = partMesh(vb, 440, 30, appearance);
+        thighLeftMesh.setTranslation(0.14f, -0.55f, 0.09f);
+        thighLeft.addChild(thighLeftMesh);
+        Group shinLeft = new Group();
+        shinLeft.setTranslation(0.0f, -0.21f, 0.0f);
+        thighLeft.addChild(shinLeft);
+        Mesh shinLeftMesh = partMesh(vb, 470, 20, appearance);
+        shinLeftMesh.setTranslation(0.14f, -0.34f, 0.09f);
+        shinLeft.addChild(shinLeftMesh);
+        Group shoeLeft = new Group();
+        shoeLeft.setTranslation(0.0f, -0.25f, 0.0f);
+        shinLeft.addChild(shoeLeft);
+        Mesh shoeLeftMesh = partMesh(vb, 490, 26, appearance);
+        shoeLeftMesh.setTranslation(0.14f, -0.09f, 0.09f);
+        shoeLeft.addChild(shoeLeftMesh);
+
+        return new Rig(root, torso, head, armRight, forearmRight,
+                armLeft, forearmLeft, thighRight, shinRight, thighLeft, shinLeft);
+    }
+
+    private static Mesh partMesh(VertexBuffer vb, int firstFace,
+                                 int faceCount, Appearance appearance) {
+        int vertexCount = faceCount * 3;
+        int[] indices = new int[vertexCount];
+        int[] strips = new int[faceCount];
+        int firstVertex = firstFace * 3;
+        for (int i = 0; i < vertexCount; i++) {
+            indices[i] = firstVertex + i;
+        }
+        for (int i = 0; i < faceCount; i++) {
+            strips[i] = 3;
+        }
+        TriangleStripArray triangles = new TriangleStripArray(indices, strips);
+        return new Mesh(vb, new IndexBuffer[] {triangles},
+                new Appearance[] {appearance});
+    }
+
     private MarioModel() {}
 
     private static int hex(char c) {
