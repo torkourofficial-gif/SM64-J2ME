@@ -5,13 +5,14 @@ A small Java ME / M3G prototype that puts Mario in a third-person 3D scene.
 ## Current prototype
 
 - Mario's OBJ-derived geometry and UVs are embedded as compact Java data.
-- Mario is assembled from separate M3G meshes for the torso, head/cap, upper and lower arms, gloves, thighs, shins and shoes.
-- Each mesh is attached to a hierarchy of `Group` pivots. Rotating a shoulder, elbow, hip or knee moves its child parts together without deforming the underlying vertex buffer.
-- The gloves keep their separate white material; the remaining parts use Mario's texture.
-- Idle, walk, run, backward walk, jump, fall, landing and turn poses are procedurally animated. Transitions are eased between actions; no imported animation table or external animation resource is required.
+- Mario is assembled from separate M3G meshes for the torso, head/cap, upper and lower arms, hands/gloves, thighs, shins and shoes.
+- The meshes are parented to articulated `Group` pivots following the order of Mario's original SM64 GeoLayout. The pelvis carries the legs; the upper torso carries the head and arms.
+- Animation poses are sampled from the original SM64 animation channel tables, converted into compact hexadecimal Java tables for CLDC. No `SkinnedMesh`, external DAT file, or runtime parser is used.
+- Included original actions: idle (`0xC5`), walking (`0x48`), running (`0x72`), single jump (`0x4D`), jump landing (`0x4E`), general fall (`0x56`), and head turns (`0xC3` / `0xC4`). Backward movement replays the walking cycle in reverse.
+- Joint rotations use all three original angle channels, converted from SM64's 16-bit angle units to M3G degrees. A small pose easing filter softens transitions between actions.
 - Third-person camera, basic movement, turning, jumping and gravity.
 
-The game loop and scene live in `src/sm64/SM64MIDlet.java`; the compact mesh, articulated part hierarchy and procedural pose player live in `src/sm64/MarioModel.java`.
+The game loop and scene live in `src/sm64/SM64MIDlet.java`; the compact mesh and articulated rig live in `src/sm64/MarioModel.java`; the converted animation tables live in `src/sm64/MarioAnimationData.java`.
 
 ## Controls
 
@@ -48,8 +49,8 @@ ant
 
 If your NetBeans Mobility installation already manages the MIDP/M3G boot classpath, you can also add `src` as the source folder and keep the two resource files at the project root.
 
-## Articulation and animation notes
+## Animation conversion notes
 
-The character uses rigid, independently indexed mesh sections parented to pivot groups, rather than vertex skinning. This makes the joints predictable on M3G runtimes that do not correctly support `SkinnedMesh`. Upper and lower arms, thighs and shins rotate around their own pivots; the hands, gloves and shoes follow their respective child groups.
+The source tables are taken from the SM64 animation data set and sampled with the original per-channel index/offset rules. For the current part rig, the 15 body joints map to butt, torso, neck, left arm/forearm/hand, right arm/forearm/hand, left thigh/leg/foot and right thigh/leg/foot. The additional face and wing channels are intentionally not used by this model. Original per-joint XYZ rotations are retained; only the original root translation is left to the game's movement controller.
 
-The pose player uses coordinated sinusoidal cycles and held poses to approximate Mario's familiar idle, walk/run, jump, fall and landing actions while remaining compatible with this OBJ's proportions. Fine-tuning still requires checking the character in the target M3G runtime.
+The converted tables are stored as short hexadecimal string chunks so Java methods remain below the JVM bytecode size limit and no large resource parsing is required on the phone. The source data is from the [sm64js animation tables](https://github.com/sm64js/sm64js/blob/vanilla/src/actors/mario/marioAnimData.js) and the joint layout follows [Mario's original GeoLayout](https://github.com/n64decomp/sm64/blob/master/actors/mario/geo.inc.c).
