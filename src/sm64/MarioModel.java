@@ -54,8 +54,9 @@ final class MarioModel {
     static final int ANIM_JUMP = 3;
     static final int ANIM_FALL = 4;
     static final int ANIM_LAND = 5;
-    static final int ANIM_TURN = 6;
+    static final int ANIM_TURN_LEFT = 6;
     static final int ANIM_BACKWARD = 7;
+    static final int ANIM_TURN_RIGHT = 8;
 
     static final class Rig {
         final Group root;
@@ -150,10 +151,11 @@ final class MarioModel {
                 leftLegAngle = -25.0f;
                 rightShinAngle = 38.0f;
                 leftShinAngle = 38.0f;
-            } else if (action == ANIM_TURN) {
-                rightArmAngle = -5.0f + wave * 4.0f;
-                leftArmAngle = -5.0f - wave * 4.0f;
-                torsoAngle = wave * 3.0f;
+            } else if (action == ANIM_TURN_LEFT || action == ANIM_TURN_RIGHT) {
+                float sign = action == ANIM_TURN_LEFT ? 1.0f : -1.0f;
+                rightArmAngle = -5.0f + wave * 4.0f * sign;
+                leftArmAngle = -5.0f - wave * 4.0f * sign;
+                torsoAngle = wave * 3.0f * sign;
             } else {
                 // Idle: tiny breathing and relaxed arm movement.
                 torsoAngle = wave * 1.2f;
