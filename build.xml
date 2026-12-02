@@ -26,6 +26,9 @@
         <copy todir="${classes.dir}">
             <fileset dir="${res.dir}" includes="mario.obj,mariotex.png"/>
         </copy>
+        <copy todir="${classes.dir}/sm64">
+            <fileset dir="${src.dir}/sm64" includes="mariotex.png,marioanim.dat"/>
+        </copy>
     </target>
 
     <target name="jar" depends="compile">
