@@ -110,7 +110,7 @@ final class MarioModel {
             t.postRotate(x, 1.0f, 0.0f, 0.0f);
             t.postRotate(y, 0.0f, 1.0f, 0.0f);
             t.postRotate(z, 0.0f, 0.0f, 1.0f);
-            t.setTranslation(tx, ty, tz);
+            group.setTranslation(tx, ty, tz);
             group.setTransform(t);
         }
 
