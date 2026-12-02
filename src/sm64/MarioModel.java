@@ -113,17 +113,22 @@ final class MarioModel {
                 int y=angleDelta(anim.sample(channel+1,frame),baseY);
                 int z=angleDelta(anim.sample(channel+2,frame),baseZ);
 
-                float rx=x*(360.0f/65536.0f);
-                float ry=y*(360.0f/65536.0f);
-                float rz=z*(360.0f/65536.0f);
+                // The OBJ was exported from SM64's model coordinates with
+                // the axis conversion (SM64 x,y,z) -> (OBJ z,x,y).
+                // Convert the three original Euler channels to OBJ axes:
+                // OBJ-X = SM64-Z, OBJ-Y = SM64-X, OBJ-Z = SM64-Y.
+                float objX=z*(360.0f/65536.0f);
+                float objY=x*(360.0f/65536.0f);
+                float objZ=y*(360.0f/65536.0f);
 
                 Transform transform=transforms[i];
                 transform.setIdentity();
-                // SM64 mtxf_rotate_xyz_and_translate builds Rx * Ry * Rz.
-                // M3G postRotate multiplies on the right, so keep XYZ order.
-                transform.postRotate(rx,1.0f,0.0f,0.0f);
-                transform.postRotate(ry,0.0f,1.0f,0.0f);
-                transform.postRotate(rz,0.0f,0.0f,1.0f);
+                // Original SM64 matrix is Rx*Ry*Rz. After the cyclic axis
+                // conversion it becomes Ry(OBJ)*Rz(OBJ)*Rx(OBJ).
+                // M3G postRotate multiplies on the right.
+                transform.postRotate(objY,0.0f,1.0f,0.0f);
+                transform.postRotate(objZ,0.0f,0.0f,1.0f);
+                transform.postRotate(objX,1.0f,0.0f,0.0f);
                 joints[i].setTransform(transform);
             }
         }
