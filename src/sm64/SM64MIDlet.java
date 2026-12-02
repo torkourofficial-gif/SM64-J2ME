@@ -47,13 +47,16 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
         private boolean grounded = true;
         private int width, height;
         private String loadError;
+        private String loadStage = "starting";
 
         Game() {
             setFullScreenMode(true);
             try {
                 buildScene();
-            } catch (Exception e) {
-                loadError = e.toString();
+            } catch (Throwable e) {
+                String message = e.getMessage();
+                loadError = loadStage + ": " + e.getClass().getName();
+                if (message != null && message.length() > 0) loadError += " - " + message;
             }
         }
 
@@ -97,13 +100,16 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
         }
 
         private void buildScene() throws Exception {
+            loadStage = "M3G Graphics3D";
             renderer = Graphics3D.getInstance();
+            loadStage = "creating World";
             world = new World();
             Background bg = new Background();
             bg.setColor(0x78B9E8);
             bg.setDepthClearEnable(true);
             world.setBackground(bg);
 
+            loadStage = "creating Camera";
             camera = new Camera();
             camera.setPerspective(58.0f, 1.0f, 0.1f, 100.0f);
             world.setActiveCamera(camera);
@@ -123,8 +129,10 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             sun.setTransform(sunTransform);
             world.addChild(sun);
 
+            loadStage = "creating floor mesh";
             world.addChild(makeFloor());
 
+            loadStage = "loading /mariotex.png";
             Image textureImage = Image.createImage("/mariotex.png");
             Image2D textureData = new Image2D(Image2D.RGBA, textureImage);
             Texture2D texture = new Texture2D(textureData);
@@ -145,11 +153,14 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             marioPolygons.setShading(PolygonMode.SHADE_SMOOTH);
             marioAppearance.setPolygonMode(marioPolygons);
 
+            loadStage = "building Mario mesh";
             Mesh marioMesh = MarioModel.createMesh(marioAppearance);
             mario = new Group();
             mario.addChild(marioMesh);
             world.addChild(mario);
+            loadStage = "setting camera";
             updateCamera();
+            loadStage = "ready";
         }
 
         private Mesh makeFloor() {
@@ -267,7 +278,18 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
                 g.setColor(0xFFFFFF);
                 g.drawString("SM64-J2ME", 8, 8, Graphics.TOP | Graphics.LEFT);
                 g.drawString("Could not load:", 8, 34, Graphics.TOP | Graphics.LEFT);
-                g.drawString(loadError, 8, 52, Graphics.TOP | Graphics.LEFT);
+                int y = 52;
+                int maxChars = (getWidth() - 16) / 6;
+                if (maxChars < 8) maxChars = 8;
+                int pos = 0;
+                while (pos < loadError.length() && y < getHeight() - 12) {
+                    int end = pos + maxChars;
+                    if (end > loadError.length()) end = loadError.length();
+                    g.drawString(loadError.substring(pos, end), 8, y,
+                            Graphics.TOP | Graphics.LEFT);
+                    pos = end;
+                    y += 16;
+                }
                 return;
             }
             if (renderer == null || world == null) return;
