@@ -78,8 +78,8 @@ final class MarioModel {
             // right shoulder/arm/forearm/hand 27/30/33/36,
             // left thigh/leg/foot 39/42/45,
             // right thigh/leg/foot 48/51/54.
-            // The OBJ has a separate hand mesh, so every active animated node
-            // is represented; no channel is silently collapsed or skipped.
+            // Root translation/yaw (channels 0..5) belongs to the game controller;
+            // pelvis and every remaining active body node are represented.
             joints=new Group[] {
                 pelvis, torso, neck,
                 shoulderLeft, upperArmLeft, forearmLeft, handLeft,
