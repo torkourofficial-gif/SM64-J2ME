@@ -65,7 +65,7 @@ final class MarioModel {
         private final int[] rotationChannels;
         private MarioAnimationData.Animation currentAnimation;
 
-        Rig(Group root, Group torso, Group neck,
+        Rig(Group root, Group pelvis, Group torso, Group neck,
             Group shoulderLeft, Group upperArmLeft, Group forearmLeft, Group handLeft,
             Group shoulderRight, Group upperArmRight, Group forearmRight, Group handRight,
             Group thighLeft, Group shinLeft, Group shoeLeft,
@@ -81,14 +81,14 @@ final class MarioModel {
             // The OBJ has a separate hand mesh, so every active animated node
             // is represented; no channel is silently collapsed or skipped.
             joints=new Group[] {
-                torso, neck,
+                pelvis, torso, neck,
                 shoulderLeft, upperArmLeft, forearmLeft, handLeft,
                 shoulderRight, upperArmRight, forearmRight, handRight,
                 thighLeft, shinLeft, shoeLeft,
                 thighRight, shinRight, shoeRight
             };
             rotationChannels=new int[] {
-                9, 12,
+                6, 9, 12,
                 15, 18, 21, 24,
                 27, 30, 33, 36,
                 39, 42, 45,
@@ -280,7 +280,7 @@ final class MarioModel {
         shoeLeftMesh.setTranslation(0.14f, -0.09f, 0.09f);
         shoeLeft.addChild(shoeLeftMesh);
 
-        return new Rig(root, torso, neck,
+        return new Rig(root, pelvis, torso, neck,
                 armLeft, upperArmLeft, forearmLeft, handLeft,
                 armRight, upperArmRight, forearmRight, handRight,
                 thighLeft, shinLeft, shoeLeft,
