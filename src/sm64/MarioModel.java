@@ -80,12 +80,11 @@ final class MarioModel {
     static Mesh createMesh(Appearance appearance) {
         short[] p = decodeShorts(POSITION_DATA, VERTEX_COUNT * 3);
         short[] uv = decodeShorts(UV_DATA, VERTEX_COUNT * 2);
+        // OBJ images use a bottom-left UV origin; flip V for the Java ME texture.
+        for (int i = 1; i < uv.length; i += 2) {
+            uv[i] = (short)(10000 - uv[i]);
+        }
         byte[] normals = decodeBytes(NORMAL_DATA, VERTEX_COUNT * 3);
-
-        int[] indices = new int[VERTEX_COUNT];
-        int[] strips = new int[VERTEX_COUNT / 3];
-        for (int i = 0; i < VERTEX_COUNT; i++) indices[i] = i;
-        for (int i = 0; i < strips.length; i++) strips[i] = 3;
 
         VertexArray positions = new VertexArray(VERTEX_COUNT, 3, 2);
         positions.set(0, VERTEX_COUNT, p);
@@ -98,8 +97,35 @@ final class MarioModel {
         vb.setPositions(positions, 0.001f, null);
         vb.setNormals(normalArray);
         vb.setTexCoords(0, texCoords, 0.0001f, null);
-        TriangleStripArray triangles = new TriangleStripArray(indices, strips);
-        return new Mesh(vb, new IndexBuffer[] { triangles },
-                new Appearance[] { appearance });
+
+        // The OBJ contains two untextured fist objects, 46 triangles each.
+        // Keep them as separate submeshes so their gloves render pure white.
+        int[] starts = new int[] {0, 138, 1548, 2118};
+        int[] counts = new int[] {138, 1410, 570, 138};
+        IndexBuffer[] buffers = new IndexBuffer[4];
+        Appearance[] appearances = new Appearance[4];
+        for (int part = 0; part < 4; part++) {
+            int count = counts[part];
+            int[] indices = new int[count];
+            int[] strips = new int[count / 3];
+            for (int i = 0; i < count; i++) indices[i] = starts[part] + i;
+            for (int i = 0; i < strips.length; i++) strips[i] = 3;
+            buffers[part] = new TriangleStripArray(indices, strips);
+            if (part == 0 || part == 3) {
+                Appearance glove = new Appearance();
+                Material white = new Material();
+                white.setColor(Material.AMBIENT, 0xFFFFFFFF);
+                white.setColor(Material.DIFFUSE, 0xFFFFFFFF);
+                white.setColor(Material.EMISSIVE, 0xFFFFFFFF);
+                glove.setMaterial(white);
+                PolygonMode glovePolygons = new PolygonMode();
+                glovePolygons.setCulling(PolygonMode.CULL_NONE);
+                glove.setPolygonMode(glovePolygons);
+                appearances[part] = glove;
+            } else {
+                appearances[part] = appearance;
+            }
+        }
+        return new Mesh(vb, buffers, appearances);
     }
 }
