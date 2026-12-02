@@ -147,7 +147,9 @@ final class MarioModel {
 
                 Transform transform = transforms[i];
                 transform.setIdentity();
-                transform.postTranslate(pivotX[i], pivotY[i], pivotZ[i]);
+                // Joint Group translations are already set to their bind-pose
+                // pivots in createRig(). Adding the pivot here again doubled
+                // the offset and pulled limbs away from Mario's body.
                 transform.postRotate(rz, 0.0f, 0.0f, 1.0f);
                 transform.postRotate(ry, 0.0f, 1.0f, 0.0f);
                 transform.postRotate(rx, 1.0f, 0.0f, 0.0f);
