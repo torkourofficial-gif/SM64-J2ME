@@ -1,0 +1,44 @@
+<project name="SM64-J2ME" default="jar" basedir=".">
+    <property file="build.properties"/>
+    <property name="src.dir" value="src"/>
+    <property name="res.dir" value="."/>
+    <property name="build.dir" value="build"/>
+    <property name="classes.dir" value="${build.dir}/classes"/>
+    <property name="dist.dir" value="dist"/>
+    <property name="dist.jar" value="${dist.dir}/SM64-J2ME.jar"/>
+
+    <path id="me.bootclasspath">
+        <pathelement path="${midp.bootclasspath}"/>
+        <pathelement path="${m3g.jar}"/>
+    </path>
+
+    <target name="clean">
+        <delete dir="${build.dir}"/>
+        <delete dir="${dist.dir}"/>
+    </target>
+
+    <target name="compile">
+        <mkdir dir="${classes.dir}"/>
+        <javac srcdir="${src.dir}" destdir="${classes.dir}"
+               bootclasspathref="me.bootclasspath"
+               source="1.3" target="1.3" encoding="UTF-8"
+               includeantruntime="false" debug="true"/>
+        <copy todir="${classes.dir}">
+            <fileset dir="${res.dir}" includes="mario.obj,mariotex.png"/>
+        </copy>
+    </target>
+
+    <target name="jar" depends="compile">
+        <mkdir dir="${dist.dir}"/>
+        <jar destfile="${dist.jar}" basedir="${classes.dir}">
+            <manifest>
+                <attribute name="MIDlet-Name" value="SM64-J2ME"/>
+                <attribute name="MIDlet-Version" value="0.1.0"/>
+                <attribute name="MIDlet-Vendor" value="SM64-J2ME"/>
+                <attribute name="MIDlet-1" value="SM64-J2ME,,sm64.SM64MIDlet"/>
+                <attribute name="MicroEdition-Profile" value="MIDP-2.0"/>
+                <attribute name="MicroEdition-Configuration" value="CLDC-1.1"/>
+            </manifest>
+        </jar>
+    </target>
+</project>
