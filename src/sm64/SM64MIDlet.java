@@ -111,6 +111,8 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             loadStage = "creating Camera";
             camera = new Camera();
             camera.setPerspective(58.0f, 1.0f, 0.1f, 100.0f);
+            // The active camera must also belong to this World scene graph.
+            world.addChild(camera);
             world.setActiveCamera(camera);
 
             Light ambient = new Light();
