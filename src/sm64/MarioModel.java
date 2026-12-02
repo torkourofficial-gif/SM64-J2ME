@@ -59,119 +59,106 @@ final class MarioModel {
 
     static final class Rig {
         final Group root;
-        private final Group torso;
-        private final Group head;
-        private final Group armRight;
-        private final Group forearmRight;
-        private final Group armLeft;
-        private final Group forearmLeft;
-        private final Group thighRight;
-        private final Group shinRight;
-        private final Group thighLeft;
-        private final Group shinLeft;
+        private final Group[] joints;
+        private final Transform[] transforms;
+        private final float[] pivotX;
+        private final float[] pivotY;
+        private final float[] pivotZ;
+        private final int[] rotationChannels;
+        private MarioAnimationData.Animation currentAnimation;
 
         Rig(Group root, Group torso, Group head,
             Group armRight, Group forearmRight,
             Group armLeft, Group forearmLeft,
-            Group thighRight, Group shinRight,
-            Group thighLeft, Group shinLeft) {
+            Group thighRight, Group shinRight, Group shoeRight,
+            Group thighLeft, Group shinLeft, Group shoeLeft) {
             this.root = root;
-            this.torso = torso;
-            this.head = head;
-            this.armRight = armRight;
-            this.forearmRight = forearmRight;
-            this.armLeft = armLeft;
-            this.forearmLeft = forearmLeft;
-            this.thighRight = thighRight;
-            this.shinRight = shinRight;
-            this.thighLeft = thighLeft;
-            this.shinLeft = shinLeft;
+
+            // Channel order follows the original Mario GeoLayout traversal.
+            // Root position/yaw remains controlled by the Java ME game loop.
+            joints = new Group[] {
+                torso, head,
+                armLeft, forearmLeft, armRight, forearmRight,
+                thighLeft, shinLeft, shoeLeft,
+                thighRight, shinRight, shoeRight
+            };
+            rotationChannels = new int[] {
+                9, 12,
+                15, 18, 24, 27,
+                33, 36, 39,
+                42, 45, 48
+            };
+            pivotX = new float[] {
+                0.0f, 0.0f,
+                0.22f, 0.20f, -0.22f, -0.20f,
+                -0.14f, 0.0f, 0.0f,
+                0.13f, 0.0f, 0.0f
+            };
+            pivotY = new float[] {
+                0.48f, 0.22f,
+                0.38f, 0.0f, 0.38f, 0.0f,
+                0.55f, -0.21f, -0.25f,
+                0.55f, -0.21f, -0.25f
+            };
+            pivotZ = new float[] {
+                0.0f, 0.0f,
+                -0.07f, 0.0f, -0.07f, 0.0f,
+                -0.09f, 0.0f, 0.0f,
+                -0.09f, 0.0f, 0.0f
+            };
+            transforms = new Transform[joints.length];
+            for (int i = 0; i < transforms.length; i++) {
+                transforms[i] = new Transform();
+            }
         }
 
-        void animate(int action, float phase) {
-            float wave = (float)Math.sin(phase);
-            float opposite = (float)Math.sin(phase + 3.1415926f);
-            float torsoAngle = 0.0f;
-            float headAngle = 0.0f;
-            float rightArmAngle = 0.0f;
-            float leftArmAngle = 0.0f;
-            float rightForearmAngle = 0.0f;
-            float leftForearmAngle = 0.0f;
-            float rightLegAngle = 0.0f;
-            float leftLegAngle = 0.0f;
-            float rightShinAngle = 0.0f;
-            float leftShinAngle = 0.0f;
+        void animate(int animationId, int frame) {
+            if (currentAnimation == null || currentAnimation.id != animationId) {
+                currentAnimation = MarioAnimationData.load(animationId);
+            }
+            MarioAnimationData.Animation anim = currentAnimation;
+            if (anim == null || anim.endFrame <= anim.startFrame) return;
 
-            if (action == ANIM_WALK || action == ANIM_BACKWARD) {
-                float direction = action == ANIM_BACKWARD ? -1.0f : 1.0f;
-                rightLegAngle = wave * 27.0f * direction;
-                leftLegAngle = opposite * 27.0f * direction;
-                rightArmAngle = opposite * 23.0f * direction;
-                leftArmAngle = wave * 23.0f * direction;
-                rightShinAngle = (wave < 0.0f ? -wave : 0.0f) * 24.0f;
-                leftShinAngle = (opposite < 0.0f ? -opposite : 0.0f) * 24.0f;
-                torsoAngle = wave * 2.0f;
-            } else if (action == ANIM_RUN) {
-                rightLegAngle = wave * 43.0f;
-                leftLegAngle = opposite * 43.0f;
-                rightArmAngle = opposite * 37.0f;
-                leftArmAngle = wave * 37.0f;
-                rightForearmAngle = 18.0f;
-                leftForearmAngle = 18.0f;
-                rightShinAngle = (wave < 0.0f ? -wave : 0.0f) * 38.0f;
-                leftShinAngle = (opposite < 0.0f ? -opposite : 0.0f) * 38.0f;
-                torsoAngle = -5.0f;
-            } else if (action == ANIM_JUMP) {
-                torsoAngle = -8.0f;
-                rightArmAngle = -68.0f;
-                leftArmAngle = -68.0f;
-                rightForearmAngle = -12.0f;
-                leftForearmAngle = -12.0f;
-                rightLegAngle = 24.0f;
-                leftLegAngle = 24.0f;
-                rightShinAngle = -30.0f;
-                leftShinAngle = -30.0f;
-                headAngle = 5.0f;
-            } else if (action == ANIM_FALL) {
-                torsoAngle = 9.0f;
-                rightArmAngle = -88.0f;
-                leftArmAngle = -88.0f;
-                rightForearmAngle = 18.0f;
-                leftForearmAngle = -18.0f;
-                rightLegAngle = 12.0f;
-                leftLegAngle = 12.0f;
-                rightShinAngle = -16.0f;
-                leftShinAngle = -16.0f;
-            } else if (action == ANIM_LAND) {
-                torsoAngle = 13.0f;
-                rightArmAngle = 18.0f;
-                leftArmAngle = 18.0f;
-                rightLegAngle = -25.0f;
-                leftLegAngle = -25.0f;
-                rightShinAngle = 38.0f;
-                leftShinAngle = 38.0f;
-            } else if (action == ANIM_TURN) {
-                rightArmAngle = -5.0f + wave * 4.0f;
-                leftArmAngle = -5.0f - wave * 4.0f;
-                torsoAngle = wave * 3.0f;
+            int frameCount = anim.endFrame - anim.startFrame;
+            int sampleFrame = frame;
+            boolean loop = (anim.flags & 1) == 0 || animationId == ANIM_IDLE;
+            if (loop) {
+                sampleFrame = anim.startFrame
+                        + ((sampleFrame - anim.startFrame) % frameCount);
+                if (sampleFrame < anim.startFrame) sampleFrame += frameCount;
             } else {
-                // Idle: tiny breathing and relaxed arm movement.
-                torsoAngle = wave * 1.2f;
-                rightArmAngle = wave * 2.0f;
-                leftArmAngle = opposite * 2.0f;
-                headAngle = (float)Math.sin(phase * 0.5f) * 1.2f;
+                if (sampleFrame < anim.startFrame) sampleFrame = anim.startFrame;
+                if (sampleFrame >= anim.endFrame) sampleFrame = anim.endFrame - 1;
             }
 
-            torso.setOrientation(torsoAngle, 1.0f, 0.0f, 0.0f);
-            head.setOrientation(headAngle, 1.0f, 0.0f, 0.0f);
-            armRight.setOrientation(rightArmAngle, 1.0f, 0.0f, 0.0f);
-            forearmRight.setOrientation(rightForearmAngle, 1.0f, 0.0f, 0.0f);
-            armLeft.setOrientation(leftArmAngle, 1.0f, 0.0f, 0.0f);
-            forearmLeft.setOrientation(leftForearmAngle, 1.0f, 0.0f, 0.0f);
-            thighRight.setOrientation(rightLegAngle, 1.0f, 0.0f, 0.0f);
-            shinRight.setOrientation(rightShinAngle, 1.0f, 0.0f, 0.0f);
-            thighLeft.setOrientation(leftLegAngle, 1.0f, 0.0f, 0.0f);
-            shinLeft.setOrientation(leftShinAngle, 1.0f, 0.0f, 0.0f);
+            for (int i = 0; i < joints.length; i++) {
+                int channel = rotationChannels[i];
+                int baseX = anim.sample(channel, anim.startFrame);
+                int baseY = anim.sample(channel + 1, anim.startFrame);
+                int baseZ = anim.sample(channel + 2, anim.startFrame);
+                int x = angleDelta(anim.sample(channel, sampleFrame), baseX);
+                int y = angleDelta(anim.sample(channel + 1, sampleFrame), baseY);
+                int z = angleDelta(anim.sample(channel + 2, sampleFrame), baseZ);
+
+                float rx = x * (360.0f / 65536.0f);
+                float ry = y * (360.0f / 65536.0f);
+                float rz = z * (360.0f / 65536.0f);
+
+                Transform transform = transforms[i];
+                transform.setIdentity();
+                transform.postTranslate(pivotX[i], pivotY[i], pivotZ[i]);
+                transform.postRotate(rz, 0.0f, 0.0f, 1.0f);
+                transform.postRotate(ry, 0.0f, 1.0f, 0.0f);
+                transform.postRotate(rx, 1.0f, 0.0f, 0.0f);
+                joints[i].setTransform(transform);
+            }
+        }
+
+        private int angleDelta(int value, int base) {
+            int delta = value - base;
+            if (delta > 32767) delta -= 65536;
+            else if (delta < -32768) delta += 65536;
+            return delta;
         }
     }
 
@@ -299,7 +286,8 @@ final class MarioModel {
         shoeLeft.addChild(shoeLeftMesh);
 
         return new Rig(root, torso, head, armRight, forearmRight,
-                armLeft, forearmLeft, thighRight, shinRight, thighLeft, shinLeft);
+                armLeft, forearmLeft, thighRight, shinRight, shoeRight,
+                thighLeft, shinLeft, shoeLeft);
     }
 
     private static Mesh partMesh(VertexBuffer vb, int firstFace,
