@@ -106,7 +106,9 @@ final class MarioModel {
 
             int frameCount = anim.endFrame - anim.startFrame;
             int sampleFrame = frame;
-            boolean loop = (anim.flags & 1) == 0 || animationId == ANIM_IDLE;
+            // SM64 bit 0 is ANIM_FLAG_NOLOOP; all other animations wrap
+            // strictly inside the source loop window [unk06, unk08).
+            boolean loop = (anim.flags & 1) == 0;
             if (loop) {
                 sampleFrame = anim.startFrame
                         + ((sampleFrame - anim.startFrame) % frameCount);
