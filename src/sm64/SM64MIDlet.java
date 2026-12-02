@@ -280,8 +280,8 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
         }
 
         private void setKey(int keyCode, boolean value) {
-            if (keyCode == '8') up = value;
-            else if (keyCode == '2') down = value;
+            if (keyCode == '2') up = value;
+            else if (keyCode == '8') down = value;
             else if (keyCode == '4') left = value;
             else if (keyCode == '6') right = value;
             else if (keyCode == '5' || keyCode == ' ' || keyCode == -5) jump = value;
