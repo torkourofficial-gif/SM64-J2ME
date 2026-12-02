@@ -94,40 +94,39 @@ final class MarioModel {
             float opposite = (float)Math.sin(phase + 3.1415926f);
             float torsoAngle = 0.0f;
             float headAngle = 0.0f;
-            float rightArmAngle = 0.0f;
-            float leftArmAngle = 0.0f;
-            float rightForearmAngle = 0.0f;
-            float leftForearmAngle = 0.0f;
-            float rightLegAngle = 0.0f;
-            float leftLegAngle = 0.0f;
-            float rightShinAngle = 0.0f;
-            float leftShinAngle = 0.0f;
+            float rightArmY = 0.0f, leftArmY = 0.0f;
+            float rightArmZ = 0.0f, leftArmZ = 0.0f;
+            float rightForearmY = 0.0f, leftForearmY = 0.0f;
+            float rightForearmZ = 0.0f, leftForearmZ = 0.0f;
+            float rightLegAngle = 0.0f, leftLegAngle = 0.0f;
+            float rightShinAngle = 0.0f, leftShinAngle = 0.0f;
 
             if (action == ANIM_WALK || action == ANIM_BACKWARD) {
                 float direction = action == ANIM_BACKWARD ? -1.0f : 1.0f;
                 rightLegAngle = wave * 27.0f * direction;
                 leftLegAngle = opposite * 27.0f * direction;
-                rightArmAngle = opposite * 23.0f * direction;
-                leftArmAngle = wave * 23.0f * direction;
+                rightArmY = opposite * 23.0f * direction;
+                leftArmY = wave * 23.0f * direction;
                 rightShinAngle = (wave < 0.0f ? -wave : 0.0f) * 24.0f;
                 leftShinAngle = (opposite < 0.0f ? -opposite : 0.0f) * 24.0f;
                 torsoAngle = wave * 2.0f;
             } else if (action == ANIM_RUN) {
                 rightLegAngle = wave * 43.0f;
                 leftLegAngle = opposite * 43.0f;
-                rightArmAngle = opposite * 37.0f;
-                leftArmAngle = wave * 37.0f;
-                rightForearmAngle = 18.0f;
-                leftForearmAngle = 18.0f;
+                rightArmY = opposite * 37.0f;
+                leftArmY = wave * 37.0f;
+                rightForearmY = 18.0f;
+                leftForearmY = 18.0f;
                 rightShinAngle = (wave < 0.0f ? -wave : 0.0f) * 38.0f;
                 leftShinAngle = (opposite < 0.0f ? -opposite : 0.0f) * 38.0f;
                 torsoAngle = -5.0f;
             } else if (action == ANIM_JUMP) {
                 torsoAngle = -8.0f;
-                rightArmAngle = -68.0f;
-                leftArmAngle = -68.0f;
-                rightForearmAngle = -12.0f;
-                leftForearmAngle = -12.0f;
+                // Arms extend along X in this OBJ, so Z rotates them up.
+                rightArmZ = -58.0f;
+                leftArmZ = 58.0f;
+                rightForearmY = -18.0f;
+                leftForearmY = 18.0f;
                 rightLegAngle = 24.0f;
                 leftLegAngle = 24.0f;
                 rightShinAngle = -30.0f;
@@ -135,41 +134,45 @@ final class MarioModel {
                 headAngle = 5.0f;
             } else if (action == ANIM_FALL) {
                 torsoAngle = 9.0f;
-                rightArmAngle = -88.0f;
-                leftArmAngle = -88.0f;
-                rightForearmAngle = 18.0f;
-                leftForearmAngle = -18.0f;
+                rightArmZ = -72.0f;
+                leftArmZ = 72.0f;
+                rightForearmY = 14.0f;
+                leftForearmY = -14.0f;
                 rightLegAngle = 12.0f;
                 leftLegAngle = 12.0f;
                 rightShinAngle = -16.0f;
                 leftShinAngle = -16.0f;
             } else if (action == ANIM_LAND) {
                 torsoAngle = 13.0f;
-                rightArmAngle = 18.0f;
-                leftArmAngle = 18.0f;
+                rightArmZ = 14.0f;
+                leftArmZ = -14.0f;
                 rightLegAngle = -25.0f;
                 leftLegAngle = -25.0f;
                 rightShinAngle = 38.0f;
                 leftShinAngle = 38.0f;
             } else if (action == ANIM_TURN_LEFT || action == ANIM_TURN_RIGHT) {
                 float sign = action == ANIM_TURN_LEFT ? 1.0f : -1.0f;
-                rightArmAngle = -5.0f + wave * 4.0f * sign;
-                leftArmAngle = -5.0f - wave * 4.0f * sign;
-                torsoAngle = wave * 3.0f * sign;
+                rightArmY = sign * (5.0f + wave * 4.0f);
+                leftArmY = -sign * (5.0f + wave * 4.0f);
+                torsoAngle = wave * 3.0f;
             } else {
-                // Idle: tiny breathing and relaxed arm movement.
+                // Relaxed arms hang slightly instead of remaining in a T-pose.
                 torsoAngle = wave * 1.2f;
-                rightArmAngle = wave * 2.0f;
-                leftArmAngle = opposite * 2.0f;
+                rightArmZ = 12.0f + wave * 1.5f;
+                leftArmZ = -12.0f - wave * 1.5f;
                 headAngle = (float)Math.sin(phase * 0.5f) * 1.2f;
             }
 
             torso.setOrientation(torsoAngle, 1.0f, 0.0f, 0.0f);
             head.setOrientation(headAngle, 1.0f, 0.0f, 0.0f);
-            armRight.setOrientation(rightArmAngle, 1.0f, 0.0f, 0.0f);
-            forearmRight.setOrientation(rightForearmAngle, 1.0f, 0.0f, 0.0f);
-            armLeft.setOrientation(leftArmAngle, 1.0f, 0.0f, 0.0f);
-            forearmLeft.setOrientation(leftForearmAngle, 1.0f, 0.0f, 0.0f);
+            if (rightArmZ != 0.0f) armRight.setOrientation(rightArmZ, 0.0f, 0.0f, 1.0f);
+            else armRight.setOrientation(rightArmY, 0.0f, 1.0f, 0.0f);
+            if (leftArmZ != 0.0f) armLeft.setOrientation(leftArmZ, 0.0f, 0.0f, 1.0f);
+            else armLeft.setOrientation(leftArmY, 0.0f, 1.0f, 0.0f);
+            if (rightForearmZ != 0.0f) forearmRight.setOrientation(rightForearmZ, 0.0f, 0.0f, 1.0f);
+            else forearmRight.setOrientation(rightForearmY, 0.0f, 1.0f, 0.0f);
+            if (leftForearmZ != 0.0f) forearmLeft.setOrientation(leftForearmZ, 0.0f, 0.0f, 1.0f);
+            else forearmLeft.setOrientation(leftForearmY, 0.0f, 1.0f, 0.0f);
             thighRight.setOrientation(rightLegAngle, 1.0f, 0.0f, 0.0f);
             shinRight.setOrientation(rightShinAngle, 1.0f, 0.0f, 0.0f);
             thighLeft.setOrientation(leftLegAngle, 1.0f, 0.0f, 0.0f);
