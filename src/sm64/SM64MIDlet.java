@@ -132,8 +132,8 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             loadStage = "creating floor mesh";
             world.addChild(makeFloor());
 
-            loadStage = "loading /mariotex.png";
-            Image textureImage = Image.createImage("/mariotex.png");
+            loadStage = "loading /sm64/mariotex.png";
+            Image textureImage = Image.createImage("/sm64/mariotex.png");
             Image2D textureData = new Image2D(Image2D.RGBA, textureImage);
             Texture2D texture = new Texture2D(textureData);
             texture.setFiltering(Texture2D.FILTER_NEAREST, Texture2D.FILTER_NEAREST);
