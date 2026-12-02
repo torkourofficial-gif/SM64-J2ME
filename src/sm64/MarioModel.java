@@ -72,24 +72,29 @@ final class MarioModel {
             Group thighLeft, Group thighSegmentLeft, Group shinLeft, Group shoeLeft) {
             this.root = root;
             // Match the animated-node sequence in the original mario_geo_body.
+            // Only animate the joints represented by this OBJ rig.
+            // The original GeoLayout also has separate hand nodes. Those
+            // consume animation channels even though this OBJ combines each
+            // hand with its forearm, so their channels must be skipped.
             joints = new Group[] {
                 torso, head,
-                armLeft, upperArmLeft, forearmLeft,
-                armRight, upperArmRight, forearmRight,
-                thighLeft, thighSegmentLeft, shinLeft, shoeLeft,
-                thighRight, thighSegmentRight, shinRight, shoeRight
+                armLeft, forearmLeft,
+                armRight, forearmRight,
+                thighLeft, shinLeft, shoeLeft,
+                thighRight, shinRight, shoeRight
             };
-            // root 0, butt 6, torso 9, head 12,
-            // left shoulder/upper arm/forearm 15/18/21,
-            // right shoulder/upper arm/forearm 27/30/33,
-            // left hip/thigh/leg/foot 39/42/45/48,
-            // right hip/thigh/leg/foot 51/54/57/60.
+            // Original mario_geo_body traversal:
+            // root consumes 0..5, butt 6..8, torso 9..11, neck 12..14,
+            // left arm 15..17, left forearm 18..20, left hand 21..23,
+            // right arm 24..26, right forearm 27..29, right hand 30..32,
+            // left thigh/leg/foot 33/36/39, right thigh/leg/foot 42/45/48.
+            // The OBJ has no independently animated hand nodes.
             rotationChannels = new int[] {
                 9, 12,
-                15, 18, 21,
-                27, 30, 33,
-                39, 42, 45, 48,
-                51, 54, 57, 60
+                15, 18,
+                24, 27,
+                33, 36, 39,
+                42, 45, 48
             };
             transforms = new Transform[joints.length];
             for (int i = 0; i < transforms.length; i++) {
