@@ -198,6 +198,7 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
         }
 
                 private void updateGame() {
+            // Camera controls are independent from Mario's movement and facing.
             if (cameraLeft) cameraYaw -= 2.5f;
             if (cameraRight) cameraYaw += 2.5f;
             if (cameraUp) cameraPitch -= 1.8f;
@@ -206,43 +207,85 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             if (cameraPitch > 35.0f) cameraPitch = 35.0f;
 
             /*
-             * SM64-style ground movement:
-             * - steering changes the intended heading;
-             * - Mario's facing angle approaches it at a limited rate;
-             * - forward speed accelerates and decelerates instead of snapping;
-             * - movement uses forward velocity along the facing angle.
+             * Adaptation of SM64's intendedYaw / forwardVel movement:
+             * - 2, 8, 4 and 6 select a movement heading relative to the camera.
+             * - Mario turns toward that heading progressively (11.25 degrees/frame).
+             * - When the requested direction is far from his current facing,
+             *   he brakes first, turns, and only then accelerates into the new path.
+             * - No atan/atan2 is used, keeping this CLDC-friendly.
              */
-            if (left) targetYaw -= 4.0f;
-            if (right) targetYaw += 4.0f;
-            while (targetYaw < 0.0f) targetYaw += 360.0f;
-            while (targetYaw >= 360.0f) targetYaw -= 360.0f;
+            boolean hasInput = up || down || left || right;
+            float directionOffset = 0.0f;
+            boolean reverse = false;
+
+            if (hasInput) {
+                if (up && !down) {
+                    if (left && !right) directionOffset = -45.0f;
+                    else if (right && !left) directionOffset = 45.0f;
+                    else directionOffset = 0.0f;
+                } else if (down && !up) {
+                    if (left && !right) directionOffset = -135.0f;
+                    else if (right && !left) directionOffset = 135.0f;
+                    else {
+                        // SM64-style backward input: keep Mario facing forward
+                        // and move backward at a controlled speed.
+                        directionOffset = 0.0f;
+                        reverse = true;
+                    }
+                } else if (left && !right) {
+                    directionOffset = -90.0f;
+                } else if (right && !left) {
+                    directionOffset = 90.0f;
+                }
+                targetYaw = cameraYaw + directionOffset;
+                while (targetYaw < 0.0f) targetYaw += 360.0f;
+                while (targetYaw >= 360.0f) targetYaw -= 360.0f;
+            }
 
             float yawDifference = targetYaw - yaw;
             while (yawDifference > 180.0f) yawDifference -= 360.0f;
             while (yawDifference < -180.0f) yawDifference += 360.0f;
-            if (yawDifference > 11.25f) yawDifference = 11.25f;
-            if (yawDifference < -11.25f) yawDifference = -11.25f;
-            yaw += yawDifference;
-            while (yaw < 0.0f) yaw += 360.0f;
-            while (yaw >= 360.0f) yaw -= 360.0f;
 
-            // SM64's normal walking acceleration is about 1.1 units/frame.
-            // Keep the original speed scale small for this prototype's world.
-            if (up && !down) {
+            boolean mustTurnFirst = hasInput && !reverse &&
+                    (yawDifference > 45.0f || yawDifference < -45.0f);
+
+            if (mustTurnFirst) {
+                // Brake before the turn, like SM64's turning-around action.
+                if (forwardVel > 0.0f) {
+                    forwardVel -= 2.0f;
+                    if (forwardVel < 0.0f) forwardVel = 0.0f;
+                } else if (forwardVel < 0.0f) {
+                    forwardVel += 2.0f;
+                    if (forwardVel > 0.0f) forwardVel = 0.0f;
+                }
+            }
+
+            if (!mustTurnFirst || forwardVel == 0.0f) {
+                if (yawDifference > 11.25f) yawDifference = 11.25f;
+                if (yawDifference < -11.25f) yawDifference = -11.25f;
+                yaw += yawDifference;
+                while (yaw < 0.0f) yaw += 360.0f;
+                while (yaw >= 360.0f) yaw -= 360.0f;
+            }
+
+            if (hasInput && !mustTurnFirst && !reverse) {
+                // SM64's ground walking acceleration and speed cap.
                 if (forwardVel < 0.0f) {
                     forwardVel += 1.5f;
-                } else {
+                    if (forwardVel > 0.0f) forwardVel = 0.0f;
+                } else if (forwardVel < 32.0f) {
                     forwardVel += 1.1f - forwardVel / 43.0f;
+                    if (forwardVel > 32.0f) forwardVel = 32.0f;
                 }
-                if (forwardVel > 32.0f) forwardVel = 32.0f;
-            } else if (down && !up) {
+            } else if (hasInput && reverse) {
                 if (forwardVel > 0.0f) {
                     forwardVel -= 1.5f;
-                } else {
-                    forwardVel -= 1.1f - (-forwardVel) / 43.0f;
+                    if (forwardVel < 0.0f) forwardVel = 0.0f;
+                } else if (forwardVel > -10.0f) {
+                    forwardVel -= 0.7f;
+                    if (forwardVel < -10.0f) forwardVel = -10.0f;
                 }
-                if (forwardVel < -16.0f) forwardVel = -16.0f;
-            } else {
+            } else if (!hasInput) {
                 if (forwardVel > 0.0f) {
                     forwardVel -= 1.0f;
                     if (forwardVel < 0.0f) forwardVel = 0.0f;
@@ -308,8 +351,8 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
         private void setKey(int keyCode, boolean value) {
             if (keyCode == '2') up = value;
             else if (keyCode == '8') down = value;
-            else if (keyCode == '6') left = value;
-            else if (keyCode == '4') right = value;
+            else if (keyCode == '4') left = value;
+            else if (keyCode == '6') right = value;
             else if (keyCode == '5' || keyCode == ' ' || keyCode == -5) jump = value;
             else {
                 try {
