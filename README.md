@@ -5,8 +5,9 @@ A small Java ME / M3G prototype that puts Mario in a third-person 3D scene.
 ## Current prototype
 
 - Mario's OBJ-derived geometry and UVs are embedded as compact Java data.
-- Mario is assembled from separate M3G meshes for the torso, head/cap, upper and lower arms, hands/gloves, thighs, shins and shoes.
-- The meshes are parented to articulated `Group` pivots following the order of Mario's original SM64 GeoLayout. The pelvis carries the legs; the upper torso carries the head and arms.
+- Mario's body is split using the 12 actual disconnected triangle components found in the original `mario_body` OBJ object; the old arbitrary contiguous face ranges are no longer used.
+- Each part's pivot is calculated from that component's embedded vertex bounds. Vertices stay in their original model-space positions at rest, using a matching local mesh offset and parent-relative joint translation.
+- The articulated hierarchy chains upper/lower arms and thighs/shins/shoes, with the cap and gloves attached to their corresponding joints. The 470 body triangles are partitioned exactly once (no missing or duplicated faces).
 - Animation poses are sampled from the original SM64 animation channel tables, converted into compact hexadecimal Java tables for CLDC. No `SkinnedMesh`, external DAT file, or runtime parser is used.
 - Included original actions: idle (`0xC5`), walking (`0x48`), running (`0x72`), single jump (`0x4D`), jump landing (`0x4E`), general fall (`0x56`), and head turns (`0xC3` / `0xC4`). Backward movement replays the walking cycle in reverse.
 - Joint rotations use all three original angle channels, converted from SM64's 16-bit angle units to M3G degrees. A small pose easing filter softens transitions between actions.
