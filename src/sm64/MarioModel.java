@@ -65,30 +65,23 @@ final class MarioModel {
         private final int[] rotationChannels;
         private MarioAnimationData.Animation currentAnimation;
 
-        Rig(Group root, Group torso, Group head,
-            Group armRight, Group upperArmRight, Group forearmRight,
-            Group armLeft, Group upperArmLeft, Group forearmLeft,
-            Group thighRight, Group thighSegmentRight, Group shinRight, Group shoeRight,
-            Group thighLeft, Group thighSegmentLeft, Group shinLeft, Group shoeLeft) {
+        Rig(Group root, Group torso, Group neck,
+            Group armLeft, Group forearmLeft,
+            Group armRight, Group forearmRight,
+            Group thighLeft, Group shinLeft, Group shoeLeft,
+            Group thighRight, Group shinRight, Group shoeRight) {
             this.root = root;
-            // Match the animated-node sequence in the original mario_geo_body.
-            // Only animate the joints represented by this OBJ rig.
-            // The original GeoLayout also has separate hand nodes. Those
-            // consume animation channels even though this OBJ combines each
-            // hand with its forearm, so their channels must be skipped.
+
+            // Exact animated-part traversal from mario_geo_body.
+            // Root (0..5) and butt (6..8) are controlled by the game root.
+            // The hand nodes (21..23 and 30..32) are merged into forearm meshes.
             joints = new Group[] {
-                torso, head,
+                torso, neck,
                 armLeft, forearmLeft,
                 armRight, forearmRight,
                 thighLeft, shinLeft, shoeLeft,
                 thighRight, shinRight, shoeRight
             };
-            // Original mario_geo_body traversal:
-            // root consumes 0..5, butt 6..8, torso 9..11, neck 12..14,
-            // left arm 15..17, left forearm 18..20, left hand 21..23,
-            // right arm 24..26, right forearm 27..29, right hand 30..32,
-            // left thigh/leg/foot 33/36/39, right thigh/leg/foot 42/45/48.
-            // The OBJ has no independently animated hand nodes.
             rotationChannels = new int[] {
                 9, 12,
                 15, 18,
@@ -97,61 +90,48 @@ final class MarioModel {
                 42, 45, 48
             };
             transforms = new Transform[joints.length];
-            for (int i = 0; i < transforms.length; i++) {
-                transforms[i] = new Transform();
-            }
+            for(int i=0;i<transforms.length;i++) transforms[i]=new Transform();
         }
 
-        void animate(int animationId, int frame) {
-            if (currentAnimation == null || currentAnimation.id != animationId) {
-                currentAnimation = MarioAnimationData.load(animationId);
+        void animate(int animationId,int tick) {
+            if(currentAnimation==null || currentAnimation.id!=animationId) {
+                currentAnimation=MarioAnimationData.load(animationId);
             }
-            MarioAnimationData.Animation anim = currentAnimation;
-            if (anim == null || anim.endFrame <= anim.startFrame) return;
+            MarioAnimationData.Animation anim=currentAnimation;
+            if(anim==null || anim.loopEnd<=anim.loopStart) return;
 
-            int frameCount = anim.endFrame - anim.startFrame;
-            int sampleFrame = frame;
-            // SM64 bit 0 is ANIM_FLAG_NOLOOP; all other animations wrap
-            // strictly inside the source loop window [unk06, unk08).
-            boolean loop = (anim.flags & 1) == 0;
-            if (loop) {
-                sampleFrame = anim.startFrame
-                        + ((sampleFrame - anim.startFrame) % frameCount);
-                if (sampleFrame < anim.startFrame) sampleFrame += frameCount;
-            } else {
-                if (sampleFrame < anim.startFrame) sampleFrame = anim.startFrame;
-                if (sampleFrame >= anim.endFrame) sampleFrame = anim.endFrame - 1;
-            }
+            int frame=anim.frameAtTick(tick);
+            for(int i=0;i<joints.length;i++) {
+                int channel=rotationChannels[i];
+                int baseX=anim.sample(channel,anim.initialFrame);
+                int baseY=anim.sample(channel+1,anim.initialFrame);
+                int baseZ=anim.sample(channel+2,anim.initialFrame);
 
-            for (int i = 0; i < joints.length; i++) {
-                int channel = rotationChannels[i];
-                int baseX = anim.sample(channel, anim.startFrame);
-                int baseY = anim.sample(channel + 1, anim.startFrame);
-                int baseZ = anim.sample(channel + 2, anim.startFrame);
-                int x = angleDelta(anim.sample(channel, sampleFrame), baseX);
-                int y = angleDelta(anim.sample(channel + 1, sampleFrame), baseY);
-                int z = angleDelta(anim.sample(channel + 2, sampleFrame), baseZ);
+                // OBJ geometry is already in its bind pose. Apply the
+                // original SM64 channel delta relative to its first frame.
+                int x=angleDelta(anim.sample(channel,frame),baseX);
+                int y=angleDelta(anim.sample(channel+1,frame),baseY);
+                int z=angleDelta(anim.sample(channel+2,frame),baseZ);
 
-                float rx = x * (360.0f / 65536.0f);
-                float ry = y * (360.0f / 65536.0f);
-                float rz = z * (360.0f / 65536.0f);
+                float rx=x*(360.0f/65536.0f);
+                float ry=y*(360.0f/65536.0f);
+                float rz=z*(360.0f/65536.0f);
 
-                Transform transform = transforms[i];
+                Transform transform=transforms[i];
                 transform.setIdentity();
-                // Joint Group translations are already set to their bind-pose
-                // pivots in createRig(). Adding the pivot here again doubled
-                // the offset and pulled limbs away from Mario's body.
-                transform.postRotate(rz, 0.0f, 0.0f, 1.0f);
-                transform.postRotate(ry, 0.0f, 1.0f, 0.0f);
-                transform.postRotate(rx, 1.0f, 0.0f, 0.0f);
+                // SM64 mtxf_rotate_xyz_and_translate builds Rx * Ry * Rz.
+                // M3G postRotate multiplies on the right, so keep XYZ order.
+                transform.postRotate(rx,1.0f,0.0f,0.0f);
+                transform.postRotate(ry,0.0f,1.0f,0.0f);
+                transform.postRotate(rz,0.0f,0.0f,1.0f);
                 joints[i].setTransform(transform);
             }
         }
 
-        private int angleDelta(int value, int base) {
-            int delta = value - base;
-            if (delta > 32767) delta -= 65536;
-            else if (delta < -32768) delta += 65536;
+        private int angleDelta(int value,int base) {
+            int delta=value-base;
+            if(delta>32767) delta-=65536;
+            else if(delta< -32768) delta+=65536;
             return delta;
         }
     }
@@ -188,29 +168,35 @@ final class MarioModel {
 
         Group root = new Group();
 
-        // Torso pivot is at the waist/chest junction. The head and arms are
-        // children of this node, just like the original SM64 GeoLayout.
+        // SM64 body branches from the butt/pelvis: torso above, legs below.
+        // The OBJ is already positioned in bind pose, so each mesh receives
+        // the inverse local pivot translation to keep its original position.
+        Group pelvis = new Group();
+        root.addChild(pelvis);
+
         Group torso = new Group();
         torso.setTranslation(0.0f, 0.48f, 0.0f);
-        root.addChild(torso);
+        pelvis.addChild(torso);
         Mesh torsoMesh = partMesh(vb, 46, 72, appearance);
         torsoMesh.setTranslation(0.0f, -0.48f, 0.0f);
         torso.addChild(torsoMesh);
 
-        Group head = new Group();
-        head.setTranslation(0.0f, 0.22f, 0.0f);
-        torso.addChild(head);
+        // Original neck animated node (channel 12). The head display list and
+        // both shoulder branches descend from this node in mario_geo_body.
+        Group neck = new Group();
+        neck.setTranslation(0.0f, 0.22f, 0.0f);
+        torso.addChild(neck);
         Mesh headMesh = partMesh(vb, 118, 118, appearance);
         headMesh.setTranslation(0.0f, -0.70f, 0.0f);
-        head.addChild(headMesh);
+        neck.addChild(headMesh);
         Mesh capMesh = partMesh(vb, 516, 190, appearance);
         capMesh.setTranslation(0.0f, -0.70f, 0.0f);
-        head.addChild(capMesh);
+        neck.addChild(capMesh);
 
         // Mario's right side is the negative-X side in this OBJ.
         Group armRight = new Group();
-        armRight.setTranslation(-0.22f, 0.38f, -0.07f);
-        torso.addChild(armRight);
+        armRight.setTranslation(-0.22f, 0.16f, -0.07f);
+        neck.addChild(armRight);
         Group upperArmRight = new Group();
         upperArmRight.setTranslation(0.0f, 0.0f, 0.0f);
         armRight.addChild(upperArmRight);
@@ -228,8 +214,8 @@ final class MarioModel {
         forearmRight.addChild(gloveRight);
 
         Group armLeft = new Group();
-        armLeft.setTranslation(0.22f, 0.38f, -0.07f);
-        torso.addChild(armLeft);
+        armLeft.setTranslation(0.22f, 0.16f, -0.07f);
+        neck.addChild(armLeft);
         Group upperArmLeft = new Group();
         upperArmLeft.setTranslation(0.0f, 0.0f, 0.0f);
         armLeft.addChild(upperArmLeft);
@@ -249,7 +235,7 @@ final class MarioModel {
         // Independent three-piece legs: thigh, shin and shoe.
         Group thighRight = new Group();
         thighRight.setTranslation(0.13f, 0.55f, -0.09f);
-        root.addChild(thighRight);
+        pelvis.addChild(thighRight);
         Group thighSegmentRight = new Group();
         thighSegmentRight.setTranslation(0.0f, 0.0f, 0.0f);
         thighRight.addChild(thighSegmentRight);
@@ -271,7 +257,7 @@ final class MarioModel {
 
         Group thighLeft = new Group();
         thighLeft.setTranslation(-0.14f, 0.55f, -0.09f);
-        root.addChild(thighLeft);
+        pelvis.addChild(thighLeft);
         Group thighSegmentLeft = new Group();
         thighSegmentLeft.setTranslation(0.0f, 0.0f, 0.0f);
         thighLeft.addChild(thighSegmentLeft);
@@ -291,10 +277,10 @@ final class MarioModel {
         shoeLeftMesh.setTranslation(0.14f, -0.09f, 0.09f);
         shoeLeft.addChild(shoeLeftMesh);
 
-        return new Rig(root, torso, head, armRight, upperArmRight, forearmRight,
-                armLeft, upperArmLeft, forearmLeft,
-                thighRight, thighSegmentRight, shinRight, shoeRight,
-                thighLeft, thighSegmentLeft, shinLeft, shoeLeft);
+        return new Rig(root, torso, neck,
+                armLeft, forearmLeft, armRight, forearmRight,
+                thighLeft, shinLeft, shoeLeft,
+                thighRight, shinRight, shoeRight);
     }
 
     private static Mesh partMesh(VertexBuffer vb, int firstFace,
