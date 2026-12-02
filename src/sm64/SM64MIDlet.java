@@ -189,8 +189,10 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             TriangleStripArray triangles = new TriangleStripArray(indices, strips);
             Appearance a = new Appearance();
             Material m = new Material();
-            m.setColor(Material.AMBIENT, 0xFFFFFFFF);
-            m.setColor(Material.DIFFUSE, 0xFF70A84B);
+            // Ambient must be tinted too: the scene has a strong ambient light.
+            // A white ambient material would wash the grass out to white.
+            m.setColor(Material.AMBIENT, 0x70A84B);
+            m.setColor(Material.DIFFUSE, 0x70A84B);
             a.setMaterial(m);
             PolygonMode pm = new PolygonMode();
             pm.setCulling(PolygonMode.CULL_NONE);
@@ -280,8 +282,10 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             TriangleStripArray tris = new TriangleStripArray(indices, strips);
             Appearance appearance = new Appearance();
             Material material = new Material();
-            material.setColor(Material.AMBIENT, 0xFFFFFFFF);
-            material.setColor(Material.DIFFUSE, color);
+            // Match ambient tint to the face color so full ambient light
+            // does not turn scenery into pale/white shapes.
+            material.setColor(Material.AMBIENT, color & 0x00FFFFFF);
+            material.setColor(Material.DIFFUSE, color & 0x00FFFFFF);
             material.setColor(Material.EMISSIVE, 0x00000000);
             appearance.setMaterial(material);
             PolygonMode pm = new PolygonMode();
