@@ -62,9 +62,6 @@ final class MarioModel {
         final Group root;
         private final Group[] joints;
         private final Transform[] transforms;
-        private final float[] pivotX;
-        private final float[] pivotY;
-        private final float[] pivotZ;
         private final int[] rotationChannels;
         private MarioAnimationData.Animation currentAnimation;
 
@@ -93,24 +90,6 @@ final class MarioModel {
                 27, 30, 33,
                 39, 42, 45, 48,
                 51, 54, 57, 60
-            };
-            pivotX = new float[] {
-                0.0f, 0.0f,
-                0.22f, 0.20f, -0.22f, -0.20f,
-                -0.14f, 0.0f, 0.0f,
-                0.13f, 0.0f, 0.0f
-            };
-            pivotY = new float[] {
-                0.48f, 0.22f,
-                0.38f, 0.0f, 0.38f, 0.0f,
-                0.55f, -0.21f, -0.25f,
-                0.55f, -0.21f, -0.25f
-            };
-            pivotZ = new float[] {
-                0.0f, 0.0f,
-                -0.07f, 0.0f, -0.07f, 0.0f,
-                -0.09f, 0.0f, 0.0f,
-                -0.09f, 0.0f, 0.0f
             };
             transforms = new Transform[joints.length];
             for (int i = 0; i < transforms.length; i++) {
