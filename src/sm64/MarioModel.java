@@ -53,7 +53,7 @@ final class MarioModel {
     static final int ANIM_RUN = 114;        // 0x72 MARIO_ANIM_RUNNING
     static final int ANIM_JUMP = 77;        // 0x4D MARIO_ANIM_SINGLE_JUMP
     static final int ANIM_FALL = 78;        // 0x4E requested SM64JS animation
-    static final int ANIM_LAND = 78;        // 0x4E requested SM64JS animation
+    static final int ANIM_LAND = 87;        // 0x4E requested SM64JS animation
     static final int ANIM_TURN_LEFT = 127;  // MARIO_ANIM_SIDESTEP_LEFT
     static final int ANIM_TURN_RIGHT = 128; // MARIO_ANIM_SIDESTEP_RIGHT
     static final int ANIM_BACKWARD = 72;    // Reuse the original walk cycle
