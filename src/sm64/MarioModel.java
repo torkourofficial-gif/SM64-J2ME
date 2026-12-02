@@ -69,31 +69,30 @@ final class MarioModel {
         private MarioAnimationData.Animation currentAnimation;
 
         Rig(Group root, Group torso, Group head,
-            Group armRight, Group forearmRight,
-            Group armLeft, Group forearmLeft,
-            Group thighRight, Group shinRight, Group shoeRight,
-            Group thighLeft, Group shinLeft, Group shoeLeft) {
+            Group armRight, Group upperArmRight, Group forearmRight,
+            Group armLeft, Group upperArmLeft, Group forearmLeft,
+            Group thighRight, Group thighSegmentRight, Group shinRight, Group shoeRight,
+            Group thighLeft, Group thighSegmentLeft, Group shinLeft, Group shoeLeft) {
             this.root = root;
-
-            // Channel order follows the original Mario GeoLayout traversal.
-            // Root position/yaw remains controlled by the Java ME game loop.
+            // Match the animated-node sequence in the original mario_geo_body.
             joints = new Group[] {
                 torso, head,
-                armLeft, forearmLeft, armRight, forearmRight,
-                thighLeft, shinLeft, shoeLeft,
-                thighRight, shinRight, shoeRight
+                armLeft, upperArmLeft, forearmLeft,
+                armRight, upperArmRight, forearmRight,
+                thighLeft, thighSegmentLeft, shinLeft, shoeLeft,
+                thighRight, thighSegmentRight, shinRight, shoeRight
             };
-            // Channel positions follow the actual mario_geo_body traversal:
             // root 0, butt 6, torso 9, head 12,
-            // left shoulder/forearm 15/21, right shoulder/forearm 27/33,
-            // left hip/knee/foot 39/45/48, right hip/knee/foot 51/57/60.
-            // The OBJ rig has fewer nodes than the original GeoLayout, so
-            // zero-offset upper-arm and thigh intermediary nodes are collapsed.
+            // left shoulder/upper arm/forearm 15/18/21,
+            // right shoulder/upper arm/forearm 27/30/33,
+            // left hip/thigh/leg/foot 39/42/45/48,
+            // right hip/thigh/leg/foot 51/54/57/60.
             rotationChannels = new int[] {
                 9, 12,
-                15, 21, 27, 33,
-                39, 45, 48,
-                51, 57, 60
+                15, 18, 21,
+                27, 30, 33,
+                39, 42, 45, 48,
+                51, 54, 57, 60
             };
             pivotX = new float[] {
                 0.0f, 0.0f,
@@ -226,12 +225,15 @@ final class MarioModel {
         Group armRight = new Group();
         armRight.setTranslation(-0.22f, 0.38f, -0.07f);
         torso.addChild(armRight);
+        Group upperArmRight = new Group();
+        upperArmRight.setTranslation(0.0f, 0.0f, 0.0f);
+        armRight.addChild(upperArmRight);
         Mesh upperRight = partMesh(vb, 300, 36, appearance);
         upperRight.setTranslation(0.22f, -0.86f, 0.07f);
-        armRight.addChild(upperRight);
+        upperArmRight.addChild(upperRight);
         Group forearmRight = new Group();
         forearmRight.setTranslation(-0.20f, 0.0f, 0.0f);
-        armRight.addChild(forearmRight);
+        upperArmRight.addChild(forearmRight);
         Mesh lowerRight = partMesh(vb, 336, 28, appearance);
         lowerRight.setTranslation(0.42f, -0.86f, 0.07f);
         forearmRight.addChild(lowerRight);
@@ -242,12 +244,15 @@ final class MarioModel {
         Group armLeft = new Group();
         armLeft.setTranslation(0.22f, 0.38f, -0.07f);
         torso.addChild(armLeft);
+        Group upperArmLeft = new Group();
+        upperArmLeft.setTranslation(0.0f, 0.0f, 0.0f);
+        armLeft.addChild(upperArmLeft);
         Mesh upperLeft = partMesh(vb, 236, 36, appearance);
         upperLeft.setTranslation(-0.22f, -0.86f, 0.07f);
-        armLeft.addChild(upperLeft);
+        upperArmLeft.addChild(upperLeft);
         Group forearmLeft = new Group();
         forearmLeft.setTranslation(0.20f, 0.0f, 0.0f);
-        armLeft.addChild(forearmLeft);
+        upperArmLeft.addChild(forearmLeft);
         Mesh lowerLeft = partMesh(vb, 272, 28, appearance);
         lowerLeft.setTranslation(-0.42f, -0.86f, 0.07f);
         forearmLeft.addChild(lowerLeft);
@@ -259,12 +264,15 @@ final class MarioModel {
         Group thighRight = new Group();
         thighRight.setTranslation(0.13f, 0.55f, -0.09f);
         root.addChild(thighRight);
+        Group thighSegmentRight = new Group();
+        thighSegmentRight.setTranslation(0.0f, 0.0f, 0.0f);
+        thighRight.addChild(thighSegmentRight);
         Mesh thighRightMesh = partMesh(vb, 364, 30, appearance);
         thighRightMesh.setTranslation(-0.13f, -0.55f, 0.09f);
-        thighRight.addChild(thighRightMesh);
+        thighSegmentRight.addChild(thighRightMesh);
         Group shinRight = new Group();
         shinRight.setTranslation(0.0f, -0.21f, 0.0f);
-        thighRight.addChild(shinRight);
+        thighSegmentRight.addChild(shinRight);
         Mesh shinRightMesh = partMesh(vb, 394, 20, appearance);
         shinRightMesh.setTranslation(-0.13f, -0.34f, 0.09f);
         shinRight.addChild(shinRightMesh);
@@ -278,12 +286,15 @@ final class MarioModel {
         Group thighLeft = new Group();
         thighLeft.setTranslation(-0.14f, 0.55f, -0.09f);
         root.addChild(thighLeft);
+        Group thighSegmentLeft = new Group();
+        thighSegmentLeft.setTranslation(0.0f, 0.0f, 0.0f);
+        thighLeft.addChild(thighSegmentLeft);
         Mesh thighLeftMesh = partMesh(vb, 440, 30, appearance);
         thighLeftMesh.setTranslation(0.14f, -0.55f, 0.09f);
-        thighLeft.addChild(thighLeftMesh);
+        thighSegmentLeft.addChild(thighLeftMesh);
         Group shinLeft = new Group();
         shinLeft.setTranslation(0.0f, -0.21f, 0.0f);
-        thighLeft.addChild(shinLeft);
+        thighSegmentLeft.addChild(shinLeft);
         Mesh shinLeftMesh = partMesh(vb, 470, 20, appearance);
         shinLeftMesh.setTranslation(0.14f, -0.34f, 0.09f);
         shinLeft.addChild(shinLeftMesh);
@@ -294,9 +305,10 @@ final class MarioModel {
         shoeLeftMesh.setTranslation(0.14f, -0.09f, 0.09f);
         shoeLeft.addChild(shoeLeftMesh);
 
-        return new Rig(root, torso, head, armRight, forearmRight,
-                armLeft, forearmLeft, thighRight, shinRight, shoeRight,
-                thighLeft, shinLeft, shoeLeft);
+        return new Rig(root, torso, head, armRight, upperArmRight, forearmRight,
+                armLeft, upperArmLeft, forearmLeft,
+                thighRight, thighSegmentRight, shinRight, shoeRight,
+                thighLeft, thighSegmentLeft, shinLeft, shoeLeft);
     }
 
     private static Mesh partMesh(VertexBuffer vb, int firstFace,
