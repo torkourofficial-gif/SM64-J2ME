@@ -61,7 +61,10 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
         }
 
         synchronized void start() {
-            if (running) return;
+            if (running) {
+                paused = false;
+                return;
+            }
             running = true;
             paused = false;
             thread = new Thread(this);
@@ -364,7 +367,7 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
                 renderer.bindTarget(g);
                 renderer.setViewport(0, 0, getWidth(), getHeight());
                 renderer.clear( Graphics3D.DEPTH_BUFFER | Graphics3D.COLOR_BUFFER,
-                        0x78B9E8, 1.0f, 0);
+                        0xFF78B9E8, 1.0f, 0);
                 renderer.render(world);
             } catch (Exception e) {
                 g.setColor(0xFFFFFF);
