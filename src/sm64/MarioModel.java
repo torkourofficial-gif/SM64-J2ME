@@ -66,12 +66,14 @@ final class MarioModel {
      * unscaled OBJ source). All body triangles live in ONE SkinnedMesh.
      * Adjacent bones have overlapping vertex weights around every joint.
      */
+    // Original OBJ pivots converted to the embedded mesh coordinate basis:
+    // p = (OBJ * 0.06 + offset) * 1000.
     private static final float[][] JOINT_PIVOTS = new float[][] {
-        {0.0f,560.0f,0.0f}, {0.0f,650.0f,0.0f}, {0.0f,900.0f,0.0f},
-        {285.0f,900.0f,-60.0f}, {390.0f,860.0f,-60.0f}, {520.0f,850.0f,-60.0f},
-        {-285.0f,900.0f,-60.0f}, {-440.0f,850.0f,-60.0f}, {-650.0f,840.0f,-60.0f},
-        {130.0f,580.0f,-60.0f}, {130.0f,320.0f,-70.0f}, {130.0f,150.0f,0.0f},
-        {-130.0f,580.0f,-60.0f}, {-130.0f,320.0f,-70.0f}, {-130.0f,150.0f,0.0f}
+        {-10.4f,447.0f,-87.0f}, {-10.4f,429.0f,-45.0f}, {-8.6f,705.0f,1.2f},
+        {280.0f,859.8f,-72.6f}, {404.2f,859.8f,-66.6f}, {523.0f,858.0f,-66.0f},
+        {-299.0f,852.6f,-67.8f}, {-426.2f,852.6f,-63.6f}, {-546.8f,831.0f,-65.4f},
+        {122.2f,573.0f,-88.2f}, {124.6f,217.8f,-93.0f}, {126.4f,76.2f,-34.8f},
+        {-142.4f,573.0f,-90.0f}, {-147.2f,217.2f,-96.0f}, {-150.2f,75.6f,-36.6f}
     };
     private static final int[] JOINT_PARENT =
         new int[] {-1,0,1,1,3,4,1,6,7,0,9,10,0,12,13};
@@ -288,7 +290,7 @@ final class MarioModel {
         else region=5;
 
         if(region==0) {
-            int torso=quantizeWeight(blendWeight(p[v*3+1],520.0f,620.0f));
+            int torso=quantizeWeight(blendWeight(p[v*3+1],435.0f,500.0f));
             if(bone==TORSO) return torso;
             if(bone==PELVIS) return 255-torso;
             return 0;
@@ -372,55 +374,5 @@ final class MarioModel {
         return result;
     }
 
-    static Mesh createMesh(Appearance appearance) {
-        short[] p = decodeShorts(POSITION_DATA, VERTEX_COUNT * 3);
-        short[] uv = decodeShorts(UV_DATA, VERTEX_COUNT * 2);
-        // OBJ images use a bottom-left UV origin; flip V for the Java ME texture.
-        for (int i = 1; i < uv.length; i += 2) {
-            uv[i] = (short)(10000 - uv[i]);
-        }
-        byte[] normals = decodeBytes(NORMAL_DATA, VERTEX_COUNT * 3);
 
-        VertexArray positions = new VertexArray(VERTEX_COUNT, 3, 2);
-        positions.set(0, VERTEX_COUNT, p);
-        VertexArray texCoords = new VertexArray(VERTEX_COUNT, 2, 2);
-        texCoords.set(0, VERTEX_COUNT, uv);
-        VertexArray normalArray = new VertexArray(VERTEX_COUNT, 3, 1);
-        normalArray.set(0, VERTEX_COUNT, normals);
-
-        VertexBuffer vb = new VertexBuffer();
-        vb.setPositions(positions, 0.001f, null);
-        vb.setNormals(normalArray);
-        vb.setTexCoords(0, texCoords, 0.0001f, null);
-
-        // The OBJ contains two untextured fist objects, 46 triangles each.
-        // Keep them as separate submeshes so their gloves render pure white.
-        int[] starts = new int[] {0, 138, 1548, 2118};
-        int[] counts = new int[] {138, 1410, 570, 138};
-        IndexBuffer[] buffers = new IndexBuffer[4];
-        Appearance[] appearances = new Appearance[4];
-        for (int part = 0; part < 4; part++) {
-            int count = counts[part];
-            int[] indices = new int[count];
-            int[] strips = new int[count / 3];
-            for (int i = 0; i < count; i++) indices[i] = starts[part] + i;
-            for (int i = 0; i < strips.length; i++) strips[i] = 3;
-            buffers[part] = new TriangleStripArray(indices, strips);
-            if (part == 0 || part == 3) {
-                Appearance glove = new Appearance();
-                Material white = new Material();
-                white.setColor(Material.AMBIENT, 0xFFFFFFFF);
-                white.setColor(Material.DIFFUSE, 0xFFFFFFFF);
-                white.setColor(Material.EMISSIVE, 0xFFFFFFFF);
-                glove.setMaterial(white);
-                PolygonMode glovePolygons = new PolygonMode();
-                glovePolygons.setCulling(PolygonMode.CULL_NONE);
-                glove.setPolygonMode(glovePolygons);
-                appearances[part] = glove;
-            } else {
-                appearances[part] = appearance;
-            }
-        }
-        return new Mesh(vb, buffers, appearances);
-    }
 }
