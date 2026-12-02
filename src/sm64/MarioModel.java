@@ -88,12 +88,28 @@ final class MarioModel {
         private final float[] smoothX=new float[JOINT_COUNT];
         private final float[] smoothY=new float[JOINT_COUNT];
         private final float[] smoothZ=new float[JOINT_COUNT];
+        private final float[] scaleX=new float[JOINT_COUNT];
+        private final float[] scaleY=new float[JOINT_COUNT];
+        private final float[] scaleZ=new float[JOINT_COUNT];
         private final Transform[] transforms=new Transform[JOINT_COUNT];
 
         Rig(Group root,Group[] joints,float[] bindX,float[] bindY,float[] bindZ) {
             this.root=root; this.joints=joints;
             this.bindX=bindX; this.bindY=bindY; this.bindZ=bindZ;
-            for(int i=0;i<JOINT_COUNT;i++) transforms[i]=new Transform();
+            for(int i=0;i<JOINT_COUNT;i++) {
+                transforms[i]=new Transform();
+                scaleX[i]=1.0f; scaleY[i]=1.0f; scaleZ[i]=1.0f;
+            }
+        }
+
+        // Bone-local scaling deforms the same shared skin; it never detaches
+        // a limb or creates a second mesh.
+        void setJointScale(int joint,float sx,float sy,float sz) {
+            if(joint<0 || joint>=JOINT_COUNT) return;
+            if(sx<0.01f) sx=0.01f;
+            if(sy<0.01f) sy=0.01f;
+            if(sz<0.01f) sz=0.01f;
+            scaleX[joint]=sx; scaleY[joint]=sy; scaleZ[joint]=sz;
         }
 
         void animate(int action,int tick) {
@@ -184,7 +200,7 @@ final class MarioModel {
                 t.postRotate(smoothY[i],0.0f,1.0f,0.0f);
                 t.postRotate(smoothZ[i],0.0f,0.0f,1.0f);
                 t.postRotate(smoothX[i],1.0f,0.0f,0.0f);
-                t.postScale(1.0f,1.0f,1.0f);
+                t.postScale(scaleX[i],scaleY[i],scaleZ[i]);
                 joints[i].setTransform(t);
             }
         }
