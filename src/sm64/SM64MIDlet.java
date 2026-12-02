@@ -448,10 +448,10 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
                 animationFrame = 0;
             }
 
-            // The original SM64 geo animation advances one source frame per
-            // game-area update; unk0A is not a playback FPS value.
-            animationFrame++;
+            // Render the initial SM64 frame first, then advance one source
+            // frame for the next game-area update (same order as geo_update_animation_frame).
             mario.animate(animation, animationFrame);
+            if (animationFrame < 100000) animationFrame++;
             updateCamera();
         }
 
