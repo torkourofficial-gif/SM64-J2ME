@@ -154,9 +154,7 @@ final class MarioModel {
     static Rig createRig(Appearance appearance) {
         short[] p = decodeShorts(POSITION_DATA, VERTEX_COUNT * 3);
         short[] uv = decodeShorts(UV_DATA, VERTEX_COUNT * 2);
-        for (int i = 1; i < uv.length; i += 2) {
-            uv[i] = (short)(10000 - uv[i]);
-        }
+        for (int i = 1; i < uv.length; i += 2) uv[i] = (short)(10000 - uv[i]);
         byte[] normals = decodeBytes(NORMAL_DATA, VERTEX_COUNT * 3);
 
         VertexArray positions = new VertexArray(VERTEX_COUNT, 3, 2);
@@ -165,8 +163,9 @@ final class MarioModel {
         texCoords.set(0, VERTEX_COUNT, uv);
         VertexArray normalArray = new VertexArray(VERTEX_COUNT, 3, 1);
         normalArray.set(0, VERTEX_COUNT, normals);
-
         VertexBuffer vb = new VertexBuffer();
+        // OBJ vertices are stored in source units; all pivot coordinates below
+        // use the same 0.001 model scale.
         vb.setPositions(positions, 0.001f, null);
         vb.setNormals(normalArray);
         vb.setTexCoords(0, texCoords, 0.0001f, null);
@@ -181,116 +180,143 @@ final class MarioModel {
         glovePolygons.setCulling(PolygonMode.CULL_NONE);
         gloveAppearance.setPolygonMode(glovePolygons);
 
+        // Joint locations are measured in the OBJ's own vertex coordinate
+        // system (before the 0.001 VertexBuffer scale). Each mesh is translated
+        // by the negative absolute pivot, so its bind pose remains unchanged.
+        // A child joint stores only the offset from its parent pivot.
         Group root = new Group();
 
-        // SM64 body branches from the butt/pelvis: torso above, legs below.
-        // The OBJ is already positioned in bind pose, so each mesh receives
-        // the inverse local pivot translation to keep its original position.
+        final float px=1.56f, py=8.70f, pz=0.30f;
         Group pelvis = new Group();
         root.addChild(pelvis);
 
+        final float tx=1.56f, ty=8.40f, tz=1.00f;
         Group torso = new Group();
-        torso.setTranslation(0.0f, 0.48f, 0.0f);
+        torso.setTranslation((tx-px)*0.001f,(ty-py)*0.001f,(tz-pz)*0.001f);
         pelvis.addChild(torso);
-        Mesh torsoMesh = partMesh(vb, 46, 72, appearance);
-        torsoMesh.setTranslation(0.0f, -0.48f, 0.0f);
+        Mesh torsoMesh = partMesh(vb,46,72,appearance);
+        torsoMesh.setTranslation(-tx*0.001f,-ty*0.001f,-tz*0.001f);
         torso.addChild(torsoMesh);
 
-        // Original neck animated node (channel 12). The head display list and
-        // both shoulder branches descend from this node in mario_geo_body.
+        // Neck/head branch is a child of the torso, while shoulder branches
+        // are siblings of the neck exactly as in mario_geo_body.
+        final float hx=1.59f, hy=13.00f, hz=1.77f;
         Group neck = new Group();
-        neck.setTranslation(0.0f, 0.22f, 0.0f);
+        neck.setTranslation((hx-tx)*0.001f,(hy-ty)*0.001f,(hz-tz)*0.001f);
         torso.addChild(neck);
-        Mesh headMesh = partMesh(vb, 118, 118, appearance);
-        headMesh.setTranslation(0.0f, -0.70f, 0.0f);
+        Mesh headMesh = partMesh(vb,118,118,appearance);
+        headMesh.setTranslation(-hx*0.001f,-hy*0.001f,-hz*0.001f);
         neck.addChild(headMesh);
-        Mesh capMesh = partMesh(vb, 516, 190, appearance);
-        capMesh.setTranslation(0.0f, -0.70f, 0.0f);
+        Mesh capMesh = partMesh(vb,516,190,appearance);
+        capMesh.setTranslation(-hx*0.001f,-hy*0.001f,-hz*0.001f);
         neck.addChild(capMesh);
 
-        // Mario's right side is the negative-X side in this OBJ.
-        Group armRight = new Group();
-        armRight.setTranslation(-0.22f, 0.16f, -0.07f);
-        neck.addChild(armRight);
-        Mesh upperRight = partMesh(vb, 300, 36, appearance);
-        upperRight.setTranslation(0.22f, -0.86f, 0.07f);
-        armRight.addChild(upperRight);
-        Group forearmRight = new Group();
-        forearmRight.setTranslation(-0.20f, 0.0f, 0.0f);
-        armRight.addChild(forearmRight);
-        Mesh lowerRight = partMesh(vb, 336, 28, appearance);
-        lowerRight.setTranslation(0.42f, -0.86f, 0.07f);
-        forearmRight.addChild(lowerRight);
-        Group handRight = new Group();
-        handRight.setTranslation(0.0f, 0.0f, 0.0f);
-        forearmRight.addChild(handRight);
-        Mesh gloveRight = partMesh(vb, 0, 46, gloveAppearance);
-        gloveRight.setTranslation(0.42f, -0.86f, 0.07f);
-        handRight.addChild(gloveRight);
-
+        // Left shoulder/arm chain. Pivots are at the actual mesh joins,
+        // not at arbitrary offsets from the head.
+        final float lsx=6.40f, lsy=15.58f, lsz=0.54f;
         Group armLeft = new Group();
-        armLeft.setTranslation(0.22f, 0.16f, -0.07f);
-        neck.addChild(armLeft);
-        Mesh upperLeft = partMesh(vb, 236, 36, appearance);
-        upperLeft.setTranslation(-0.22f, -0.86f, 0.07f);
+        armLeft.setTranslation((lsx-tx)*0.001f,(lsy-ty)*0.001f,(lsz-tz)*0.001f);
+        torso.addChild(armLeft);
+        Mesh upperLeft = partMesh(vb,236,36,appearance);
+        upperLeft.setTranslation(-lsx*0.001f,-lsy*0.001f,-lsz*0.001f);
         armLeft.addChild(upperLeft);
+
+        final float lex=8.47f, ley=15.58f, lez=0.64f;
         Group forearmLeft = new Group();
-        forearmLeft.setTranslation(0.20f, 0.0f, 0.0f);
+        forearmLeft.setTranslation((lex-lsx)*0.001f,(ley-lsy)*0.001f,(lez-lsz)*0.001f);
         armLeft.addChild(forearmLeft);
-        Mesh lowerLeft = partMesh(vb, 272, 28, appearance);
-        lowerLeft.setTranslation(-0.42f, -0.86f, 0.07f);
+        Mesh lowerLeft = partMesh(vb,272,28,appearance);
+        lowerLeft.setTranslation(-lex*0.001f,-ley*0.001f,-lez*0.001f);
         forearmLeft.addChild(lowerLeft);
+
+        final float lwx=10.45f, lwy=15.55f, lwz=0.65f;
         Group handLeft = new Group();
-        handLeft.setTranslation(0.0f, 0.0f, 0.0f);
+        handLeft.setTranslation((lwx-lex)*0.001f,(lwy-ley)*0.001f,(lwz-lez)*0.001f);
         forearmLeft.addChild(handLeft);
-        Mesh gloveLeft = partMesh(vb, 706, 46, gloveAppearance);
-        gloveLeft.setTranslation(-0.42f, -0.86f, 0.07f);
+        Mesh gloveLeft = partMesh(vb,706,46,gloveAppearance);
+        gloveLeft.setTranslation(-lwx*0.001f,-lwy*0.001f,-lwz*0.001f);
         handLeft.addChild(gloveLeft);
 
-        // Independent three-piece legs: thigh, shin and shoe.
+        // Right shoulder/arm chain mirrors the left, with OBJ-specific X signs.
+        final float rsx=-3.25f, rsy=15.46f, rsz=0.62f;
+        Group armRight = new Group();
+        armRight.setTranslation((rsx-tx)*0.001f,(rsy-ty)*0.001f,(rsz-tz)*0.001f);
+        torso.addChild(armRight);
+        Mesh upperRight = partMesh(vb,300,36,appearance);
+        upperRight.setTranslation(-rsx*0.001f,-rsy*0.001f,-rsz*0.001f);
+        armRight.addChild(upperRight);
+
+        final float rex=-5.37f, rey=15.46f, rez=0.69f;
+        Group forearmRight = new Group();
+        forearmRight.setTranslation((rex-rsx)*0.001f,(rey-rsy)*0.001f,(rez-rsz)*0.001f);
+        armRight.addChild(forearmRight);
+        Mesh lowerRight = partMesh(vb,336,28,appearance);
+        lowerRight.setTranslation(-rex*0.001f,-rey*0.001f,-rez*0.001f);
+        forearmRight.addChild(lowerRight);
+
+        final float rwx=-7.38f, rwy=15.10f, rwz=0.66f;
+        Group handRight = new Group();
+        handRight.setTranslation((rwx-rex)*0.001f,(rwy-rey)*0.001f,(rwz-rez)*0.001f);
+        forearmRight.addChild(handRight);
+        Mesh gloveRight = partMesh(vb,0,46,gloveAppearance);
+        gloveRight.setTranslation(-rwx*0.001f,-rwy*0.001f,-rwz*0.001f);
+        handRight.addChild(gloveRight);
+
+        // Hip -> knee -> ankle -> foot chains. Each pivot is derived from
+        // the corresponding OBJ part bounds; meshes retain their bind pose.
+        final float rhx=3.77f, rhy=10.80f, rhz=0.28f;
         Group thighRight = new Group();
-        thighRight.setTranslation(0.13f, 0.55f, -0.09f);
+        thighRight.setTranslation((rhx-px)*0.001f,(rhy-py)*0.001f,(rhz-pz)*0.001f);
         pelvis.addChild(thighRight);
-        Mesh thighRightMesh = partMesh(vb, 364, 30, appearance);
-        thighRightMesh.setTranslation(-0.13f, -0.55f, 0.09f);
+        Mesh thighRightMesh = partMesh(vb,364,30,appearance);
+        thighRightMesh.setTranslation(-rhx*0.001f,-rhy*0.001f,-rhz*0.001f);
         thighRight.addChild(thighRightMesh);
+
+        final float rkx=3.81f, rky=4.88f, rkz=0.20f;
         Group shinRight = new Group();
-        shinRight.setTranslation(0.0f, -0.21f, 0.0f);
+        shinRight.setTranslation((rkx-rhx)*0.001f,(rky-rhy)*0.001f,(rkz-rhz)*0.001f);
         thighRight.addChild(shinRight);
-        Mesh shinRightMesh = partMesh(vb, 394, 20, appearance);
-        shinRightMesh.setTranslation(-0.13f, -0.34f, 0.09f);
+        Mesh shinRightMesh = partMesh(vb,394,20,appearance);
+        shinRightMesh.setTranslation(-rkx*0.001f,-rky*0.001f,-rkz*0.001f);
         shinRight.addChild(shinRightMesh);
+
+        final float rax=3.84f, ray=2.52f, raz=1.17f;
         Group shoeRight = new Group();
-        shoeRight.setTranslation(0.0f, -0.25f, 0.0f);
+        shoeRight.setTranslation((rax-rkx)*0.001f,(ray-rky)*0.001f,(raz-rkz)*0.001f);
         shinRight.addChild(shoeRight);
-        Mesh shoeRightMesh = partMesh(vb, 414, 26, appearance);
-        shoeRightMesh.setTranslation(-0.13f, -0.09f, 0.09f);
+        Mesh shoeRightMesh = partMesh(vb,414,26,appearance);
+        shoeRightMesh.setTranslation(-rax*0.001f,-ray*0.001f,-raz*0.001f);
         shoeRight.addChild(shoeRightMesh);
 
+        final float lhx=-0.64f, lhy=10.80f, lhz=0.25f;
         Group thighLeft = new Group();
-        thighLeft.setTranslation(-0.14f, 0.55f, -0.09f);
+        thighLeft.setTranslation((lhx-px)*0.001f,(lhy-py)*0.001f,(lhz-pz)*0.001f);
         pelvis.addChild(thighLeft);
-        Mesh thighLeftMesh = partMesh(vb, 440, 30, appearance);
-        thighLeftMesh.setTranslation(0.14f, -0.55f, 0.09f);
+        Mesh thighLeftMesh = partMesh(vb,440,30,appearance);
+        thighLeftMesh.setTranslation(-lhx*0.001f,-lhy*0.001f,-lhz*0.001f);
         thighLeft.addChild(thighLeftMesh);
+
+        final float lkx=-0.72f, lky=4.87f, lkz=0.15f;
         Group shinLeft = new Group();
-        shinLeft.setTranslation(0.0f, -0.21f, 0.0f);
+        shinLeft.setTranslation((lkx-lhx)*0.001f,(lky-lhy)*0.001f,(lkz-lhz)*0.001f);
         thighLeft.addChild(shinLeft);
-        Mesh shinLeftMesh = partMesh(vb, 470, 20, appearance);
-        shinLeftMesh.setTranslation(0.14f, -0.34f, 0.09f);
+        Mesh shinLeftMesh = partMesh(vb,470,20,appearance);
+        shinLeftMesh.setTranslation(-lkx*0.001f,-lky*0.001f,-lkz*0.001f);
         shinLeft.addChild(shinLeftMesh);
+
+        final float lax=-0.77f, lay=2.51f, laz=1.14f;
         Group shoeLeft = new Group();
-        shoeLeft.setTranslation(0.0f, -0.25f, 0.0f);
+        shoeLeft.setTranslation((lax-lkx)*0.001f,(lay-lky)*0.001f,(laz-lkz)*0.001f);
         shinLeft.addChild(shoeLeft);
-        Mesh shoeLeftMesh = partMesh(vb, 490, 26, appearance);
-        shoeLeftMesh.setTranslation(0.14f, -0.09f, 0.09f);
+        Mesh shoeLeftMesh = partMesh(vb,490,26,appearance);
+        shoeLeftMesh.setTranslation(-lax*0.001f,-lay*0.001f,-laz*0.001f);
         shoeLeft.addChild(shoeLeftMesh);
 
-        return new Rig(root, pelvis, torso, neck,
-                armLeft, forearmLeft, handLeft,
-                armRight, forearmRight, handRight,
-                thighLeft, shinLeft, shoeLeft,
-                thighRight, shinRight, shoeRight);
+        return new Rig(root,pelvis,torso,neck,
+                armLeft,forearmLeft,handLeft,
+                armRight,forearmRight,handRight,
+                thighLeft,shinLeft,shoeLeft,
+                thighRight,shinRight,shoeRight);
     }
 
     private static Mesh partMesh(VertexBuffer vb, int firstFace,
