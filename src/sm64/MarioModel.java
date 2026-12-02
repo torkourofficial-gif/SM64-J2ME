@@ -188,6 +188,7 @@ final class MarioModel {
 
         final float px=1.56f, py=8.70f, pz=0.30f;
         Group pelvis = new Group();
+        pelvis.setTranslation(px*0.001f,py*0.001f,pz*0.001f);
         root.addChild(pelvis);
 
         final float tx=1.56f, ty=8.40f, tz=1.00f;
