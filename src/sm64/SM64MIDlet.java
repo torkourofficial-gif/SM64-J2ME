@@ -135,8 +135,9 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             sun.setTransform(sunTransform);
             world.addChild(sun);
 
-            loadStage = "creating floor mesh";
+            loadStage = "creating grassy test area";
             world.addChild(makeFloor());
+            addTestScenery();
 
             loadStage = "loading /sm64/mariotex.png";
             Image textureImage = Image.createImage("/sm64/mariotex.png");
@@ -197,7 +198,100 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             return new Mesh(vb, new IndexBuffer[] {triangles}, new Appearance[] {a});
         }
 
-                private void updateGame() {
+                /*
+         * Small low-poly outdoor test area. Geometry is deliberately simple:
+         * one grass plane and a limited number of colored box meshes.
+         */
+        private void addTestScenery() {
+            addBox(-1.8f, 0.012f, 2.0f, 1.1f, 0.018f, 3.2f, 0xFFB99A62);
+            addBox(0.2f, 0.013f, 4.0f, 2.0f, 0.018f, 0.85f, 0xFFB99A62);
+            addBox(2.0f, 0.014f, 2.2f, 0.9f, 0.018f, 2.6f, 0xFFB99A62);
+
+            addBox(-3.4f, 0.12f, -1.8f, 0.42f, 0.24f, 0.38f, 0xFF858B88);
+            addBox(3.1f, 0.10f, -2.4f, 0.34f, 0.20f, 0.30f, 0xFF9A9D91);
+            addBox(-2.8f, 0.08f, 3.4f, 0.55f, 0.16f, 0.42f, 0xFF4D963F);
+            addBox(3.4f, 0.09f, 3.0f, 0.60f, 0.18f, 0.48f, 0xFF438B38);
+
+            addTree(-5.0f, -4.0f, 1.0f);
+            addTree(4.8f, -5.5f, 0.9f);
+            addTree(-5.4f, 4.8f, 0.85f);
+            addTree(5.5f, 5.2f, 1.05f);
+            addTree(0.0f, -8.0f, 1.15f);
+
+            addFlower(-3.8f, 1.4f, 0xFFFFD84A);
+            addFlower(3.8f, 0.4f, 0xFFFFF2E0);
+            addFlower(-1.8f, 5.0f, 0xFFFF7D9B);
+            addFlower(2.2f, 5.8f, 0xFFFFD84A);
+            addFlower(5.0f, -1.2f, 0xFFFF7D9B);
+        }
+
+        private void addTree(float px, float pz, float size) {
+            addBox(px, 0.62f * size, pz, 0.22f * size,
+                    1.25f * size, 0.22f * size, 0xFF79502E);
+            addBox(px, 1.65f * size, pz, 1.05f * size,
+                    1.05f * size, 1.05f * size, 0xFF347D35);
+            addBox(px - 0.42f * size, 1.38f * size, pz + 0.08f * size,
+                    0.65f * size, 0.62f * size, 0.65f * size, 0xFF469642);
+        }
+
+        private void addFlower(float px, float pz, int color) {
+            addBox(px, 0.10f, pz, 0.055f, 0.10f, 0.055f, 0xFF367D32);
+            addBox(px, 0.21f, pz, 0.13f, 0.07f, 0.13f, color);
+        }
+
+        private void addBox(float px, float py, float pz,
+                            float sx, float sy, float sz, int color) {
+            Group item = new Group();
+            item.addChild(makeBoxMesh(color));
+            item.setScale(sx, sy, sz);
+            item.setTranslation(px, py, pz);
+            world.addChild(item);
+        }
+
+        private Mesh makeBoxMesh(int color) {
+            short[] p = new short[] {
+                -500,-500, 500,  500,-500, 500,  500, 500, 500, -500, 500, 500,
+                 500,-500,-500, -500,-500,-500, -500, 500,-500,  500, 500,-500,
+                -500,-500,-500, -500,-500, 500, -500, 500, 500, -500, 500,-500,
+                 500,-500, 500,  500,-500,-500,  500, 500,-500,  500, 500, 500,
+                -500, 500, 500,  500, 500, 500,  500, 500,-500, -500, 500,-500,
+                -500,-500,-500,  500,-500,-500,  500,-500, 500, -500,-500, 500
+            };
+            byte[] n = new byte[] {
+                 0,0,127, 0,0,127, 0,0,127, 0,0,127,
+                 0,0,-127, 0,0,-127, 0,0,-127, 0,0,-127,
+                -127,0,0, -127,0,0, -127,0,0, -127,0,0,
+                 127,0,0, 127,0,0, 127,0,0, 127,0,0,
+                 0,127,0, 0,127,0, 0,127,0, 0,127,0,
+                 0,-127,0, 0,-127,0, 0,-127,0, 0,-127,0
+            };
+            VertexArray positions = new VertexArray(24, 3, 2);
+            positions.set(0, 24, p);
+            VertexArray normals = new VertexArray(24, 3, 1);
+            normals.set(0, 24, n);
+            VertexBuffer vb = new VertexBuffer();
+            vb.setPositions(positions, 0.001f, null);
+            vb.setNormals(normals);
+            int[] indices = new int[] {
+                0,1,2,3, 4,5,6,7, 8,9,10,11,
+                12,13,14,15, 16,17,18,19, 20,21,22,23
+            };
+            int[] strips = new int[] {4,4,4,4,4,4};
+            TriangleStripArray tris = new TriangleStripArray(indices, strips);
+            Appearance appearance = new Appearance();
+            Material material = new Material();
+            material.setColor(Material.AMBIENT, 0xFFFFFFFF);
+            material.setColor(Material.DIFFUSE, color);
+            material.setColor(Material.EMISSIVE, 0x00000000);
+            appearance.setMaterial(material);
+            PolygonMode pm = new PolygonMode();
+            pm.setCulling(PolygonMode.CULL_NONE);
+            appearance.setPolygonMode(pm);
+            return new Mesh(vb, new IndexBuffer[] {tris},
+                    new Appearance[] {appearance});
+        }
+
+        private void updateGame() {
             // Camera controls are independent from Mario's movement and facing.
             if (cameraLeft) cameraYaw -= 2.5f;
             if (cameraRight) cameraYaw += 2.5f;
