@@ -318,12 +318,12 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
 
             if (hasInput) {
                 if (up && !down) {
-                    if (left && !right) directionOffset = -45.0f;
-                    else if (right && !left) directionOffset = 45.0f;
+                    if (left && !right) directionOffset = 45.0f;
+                    else if (right && !left) directionOffset = -45.0f;
                     else directionOffset = 0.0f;
                 } else if (down && !up) {
-                    if (left && !right) directionOffset = -135.0f;
-                    else if (right && !left) directionOffset = 135.0f;
+                    if (left && !right) directionOffset = 135.0f;
+                    else if (right && !left) directionOffset = -135.0f;
                     else {
                         // SM64-style backward input: keep Mario facing forward
                         // and move backward at a controlled speed.
@@ -331,9 +331,9 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
                         reverse = true;
                     }
                 } else if (left && !right) {
-                    directionOffset = -90.0f;
-                } else if (right && !left) {
                     directionOffset = 90.0f;
+                } else if (right && !left) {
+                    directionOffset = -90.0f;
                 }
                 targetYaw = cameraYaw + directionOffset;
                 while (targetYaw < 0.0f) targetYaw += 360.0f;
@@ -371,9 +371,10 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
                 if (forwardVel < 0.0f) {
                     forwardVel += 1.5f;
                     if (forwardVel > 0.0f) forwardVel = 0.0f;
-                } else if (forwardVel < 32.0f) {
+                } else if (forwardVel < 48.0f) {
+                    // Full-input run cap from SM64 (48 forward velocity units).
                     forwardVel += 1.1f - forwardVel / 43.0f;
-                    if (forwardVel > 32.0f) forwardVel = 32.0f;
+                    if (forwardVel > 48.0f) forwardVel = 48.0f;
                 }
             } else if (hasInput && reverse) {
                 if (forwardVel > 0.0f) {
