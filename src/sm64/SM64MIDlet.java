@@ -47,6 +47,7 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
         private float x, z, y, verticalSpeed;
         private float yaw;
         private float targetYaw;
+        private float forwardVel;
         private float cameraYaw;
         private float cameraPitch;
         private boolean grounded = true;
@@ -204,31 +205,57 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             if (cameraPitch < -35.0f) cameraPitch = -35.0f;
             if (cameraPitch > 35.0f) cameraPitch = 35.0f;
 
-            // 6 turns Mario left; 4 turns Mario right.
-            if (left) targetYaw -= 3.0f;
-            if (right) targetYaw += 3.0f;
+            /*
+             * SM64-style ground movement:
+             * - steering changes the intended heading;
+             * - Mario's facing angle approaches it at a limited rate;
+             * - forward speed accelerates and decelerates instead of snapping;
+             * - movement uses forward velocity along the facing angle.
+             */
+            if (left) targetYaw -= 4.0f;
+            if (right) targetYaw += 4.0f;
             while (targetYaw < 0.0f) targetYaw += 360.0f;
             while (targetYaw >= 360.0f) targetYaw -= 360.0f;
 
-            // Smoothly rotate toward the requested heading using the shortest arc.
             float yawDifference = targetYaw - yaw;
             while (yawDifference > 180.0f) yawDifference -= 360.0f;
             while (yawDifference < -180.0f) yawDifference += 360.0f;
-            if (yawDifference > 7.0f) yawDifference = 7.0f;
-            if (yawDifference < -7.0f) yawDifference = -7.0f;
+            if (yawDifference > 11.25f) yawDifference = 11.25f;
+            if (yawDifference < -11.25f) yawDifference = -11.25f;
             yaw += yawDifference;
-            if (yaw < 0.0f) yaw += 360.0f;
-            if (yaw >= 360.0f) yaw -= 360.0f;
+            while (yaw < 0.0f) yaw += 360.0f;
+            while (yaw >= 360.0f) yaw -= 360.0f;
 
-            // Forward/backward movement follows Mario's smoothed facing.
-            float move = 0.0f;
-            if (up) move += 1.0f;
-            if (down) move -= 1.0f;
-            if (move != 0.0f) {
-                double a = yaw * 0.0174532925;
-                x += (float)Math.sin(a) * move * 0.075f;
-                z += (float)Math.cos(a) * move * 0.075f;
+            // SM64's normal walking acceleration is about 1.1 units/frame.
+            // Keep the original speed scale small for this prototype's world.
+            if (up && !down) {
+                if (forwardVel < 0.0f) {
+                    forwardVel += 1.5f;
+                } else {
+                    forwardVel += 1.1f - forwardVel / 43.0f;
+                }
+                if (forwardVel > 32.0f) forwardVel = 32.0f;
+            } else if (down && !up) {
+                if (forwardVel > 0.0f) {
+                    forwardVel -= 1.5f;
+                } else {
+                    forwardVel -= 1.1f - (-forwardVel) / 43.0f;
+                }
+                if (forwardVel < -16.0f) forwardVel = -16.0f;
+            } else {
+                if (forwardVel > 0.0f) {
+                    forwardVel -= 1.0f;
+                    if (forwardVel < 0.0f) forwardVel = 0.0f;
+                } else if (forwardVel < 0.0f) {
+                    forwardVel += 1.0f;
+                    if (forwardVel > 0.0f) forwardVel = 0.0f;
+                }
             }
+
+            double moveAngle = yaw * 0.0174532925;
+            float worldSpeed = forwardVel * 0.0024f;
+            x += (float)Math.sin(moveAngle) * worldSpeed;
+            z += (float)Math.cos(moveAngle) * worldSpeed;
 
             if (jump && grounded) {
                 verticalSpeed = 0.19f;
