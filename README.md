@@ -51,6 +51,6 @@ If your NetBeans Mobility installation already manages the MIDP/M3G boot classpa
 
 ## Skinning and animation notes
 
-The embedded position buffer is an expanded triangle list (2,256 vertices). The bind pivots were converted from the OBJ coordinate system into the actual embedded vertex-buffer basis, then attached as a hierarchical skeleton beneath the `SkinnedMesh`. Each vertex has at most two active bone influences; weights are quantized to keep the number of M3G transform ranges manageable on constrained devices.
+The embedded position buffer is an expanded triangle list (2,256 vertices). Joint pivots are measured from the contact zones between the actual torso/head, shoulder, elbow, wrist, hip, knee and ankle geometry. The 15-joint hierarchy is attached beneath the `SkinnedMesh`. Vertices near a join share weights with the neighboring bone, and every vertex has at most two active influences to remain friendly to low-end M3G implementations.
 
 The pose player uses coordinated sinusoidal cycles and held poses rather than the original SM64 keyframe tables. It is designed to approximate the silhouette and timing of Mario's familiar idle, walk/run, jump, fall and landing actions while remaining compatible with this OBJ's proportions. Fine-tuning still requires checking the deformed character in a real M3G runtime.
