@@ -308,8 +308,11 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             double a = yaw * 0.0174532925;
             float cx = x - (float)Math.sin(a) * 4.2f;
             float cz = z - (float)Math.cos(a) * 4.2f;
+            Transform view = new Transform();
+            view.postRotate(180.0f + yaw, 0.0f, 1.0f, 0.0f);
+            view.postRotate(-14.0f, 1.0f, 0.0f, 0.0f);
+            camera.setTransform(view);
             camera.setTranslation(cx, y + 2.35f, cz);
-            camera.setOrientation(-14.0f, 1.0f, 0.0f, 0.0f);
         }
 
         protected void sizeChanged(int w, int h) {
