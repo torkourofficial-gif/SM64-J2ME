@@ -189,10 +189,15 @@ final class MarioModel {
     }
 
     private static Group joint(Group parent, float x, float y, float z) {
-        Group g = new Group();
-        g.setTranslation(x, y, z);
-        parent.addChild(g);
-        return g;
+        // Keep the bind-pose pivot translation in its own parent node.
+        // The returned child is rotation-only, so setTransform() never erases
+        // the joint's local position when a baked animation frame is applied.
+        Group pivot = new Group();
+        pivot.setTranslation(x, y, z);
+        Group animated = new Group();
+        pivot.addChild(animated);
+        parent.addChild(pivot);
+        return animated;
     }
 
     static Rig createRig(Appearance appearance) {
@@ -292,10 +297,10 @@ final class MarioModel {
         shoeLeft.addChild(shoeLeftMesh);
 
         return new Rig(root, butt, torso, neck,
-                armRight, forearmRight, handRight,
                 armLeft, forearmLeft, handLeft,
-                thighRight, shinRight, shoeRight,
-                thighLeft, shinLeft, shoeLeft);
+                armRight, forearmRight, handRight,
+                thighLeft, shinLeft, shoeLeft,
+                thighRight, shinRight, shoeRight);
     }
 
     private static Mesh partMesh(VertexBuffer vb, int firstFace,
