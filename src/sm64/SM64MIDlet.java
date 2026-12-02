@@ -56,6 +56,7 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
         private boolean grounded = true;
         private int width, height;
         private String loadError;
+        private String updateStage = "starting game update";
         private String loadStage = "starting";
 
         Game() {
@@ -93,7 +94,13 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
         public void run() {
             while (running) {
                 long frameStart = System.currentTimeMillis();
-                if (!paused && loadError == null) updateGame();
+                if (!paused && loadError == null) {
+                    try {
+                        updateGame();
+                    } catch (Throwable e) {
+                        captureError("game update: " + updateStage, e);
+                    }
+                }
                 repaint();
                 serviceRepaints();
                 long wait = 33 - (System.currentTimeMillis() - frameStart);
@@ -297,6 +304,7 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
         }
 
         private void updateGame() {
+            updateStage = "reading controls";
             // Camera controls are independent from Mario's movement and facing.
             if (cameraLeft) cameraYaw -= 2.5f;
             if (cameraRight) cameraYaw += 2.5f;
@@ -313,6 +321,7 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
              *   he brakes first, turns, and only then accelerates into the new path.
              * - No atan/atan2 is used, keeping this CLDC-friendly.
              */
+            updateStage = "calculating movement direction";
             boolean hasInput = up || down || left || right;
             float directionOffset = 0.0f;
             boolean reverse = false;
@@ -341,6 +350,7 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
                 while (targetYaw >= 360.0f) targetYaw -= 360.0f;
             }
 
+            updateStage = "calculating turn and speed";
             float yawDifference = targetYaw - yaw;
             while (yawDifference > 180.0f) yawDifference -= 360.0f;
             while (yawDifference < -180.0f) yawDifference += 360.0f;
@@ -395,6 +405,7 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
                 }
             }
 
+            updateStage = "moving Mario and applying gravity";
             double moveAngle = yaw * 0.0174532925;
             float worldSpeed = forwardVel * 0.0024f;
             x += (float)Math.sin(moveAngle) * worldSpeed;
@@ -416,9 +427,11 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
                 }
             }
 
+            updateStage = "updating Mario transform";
             mario.root.setTranslation(x, y, z);
             mario.root.setOrientation(yaw, 0.0f, 1.0f, 0.0f);
 
+            updateStage = "choosing Mario animation";
             int animation = MarioModel.ANIM_IDLE;
             if (landingTicks > 0) {
                 animation = MarioModel.ANIM_LAND;
@@ -450,9 +463,12 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
 
             // Render the initial SM64 frame first, then advance one source
             // frame for the next game-area update (same order as geo_update_animation_frame).
+            updateStage = "animating articulated Mario parts";
             mario.animate(animation, animationFrame);
             if (animationFrame < 2000000000) animationFrame++;
+            updateStage = "updating camera";
             updateCamera();
+            updateStage = "ready";
         }
 
         private void updateCamera() {
