@@ -46,6 +46,7 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
         private Group mario;
         private float x, z, y, verticalSpeed;
         private float yaw;
+        private float targetYaw;
         private float cameraYaw;
         private float cameraPitch;
         private boolean grounded = true;
@@ -203,32 +204,30 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             if (cameraPitch < -35.0f) cameraPitch = -35.0f;
             if (cameraPitch > 35.0f) cameraPitch = 35.0f;
 
-            // Movement is relative to the camera, not to Mario's facing.
-            float inputX = 0.0f, inputZ = 0.0f;
-            if (up) inputZ += 1.0f;
-            if (down) inputZ -= 1.0f;
-            if (left) inputX -= 1.0f;
-            if (right) inputX += 1.0f;
-            if (inputX != 0.0f || inputZ != 0.0f) {
-                float length = (float)Math.sqrt(inputX * inputX + inputZ * inputZ);
-                inputX /= length;
-                inputZ /= length;
+            // 6 turns Mario left; 4 turns Mario right.
+            if (left) targetYaw -= 3.0f;
+            if (right) targetYaw += 3.0f;
+            while (targetYaw < 0.0f) targetYaw += 360.0f;
+            while (targetYaw >= 360.0f) targetYaw -= 360.0f;
 
-                double cameraAngle = cameraYaw * 0.0174532925;
-                float sinCamera = (float)Math.sin(cameraAngle);
-                float cosCamera = (float)Math.cos(cameraAngle);
-                float dx = inputX * cosCamera + inputZ * sinCamera;
-                float dz = -inputX * sinCamera + inputZ * cosCamera;
+            // Smoothly rotate toward the requested heading using the shortest arc.
+            float yawDifference = targetYaw - yaw;
+            while (yawDifference > 180.0f) yawDifference -= 360.0f;
+            while (yawDifference < -180.0f) yawDifference += 360.0f;
+            if (yawDifference > 7.0f) yawDifference = 7.0f;
+            if (yawDifference < -7.0f) yawDifference = -7.0f;
+            yaw += yawDifference;
+            if (yaw < 0.0f) yaw += 360.0f;
+            if (yaw >= 360.0f) yaw -= 360.0f;
 
-                x += dx * 0.075f;
-                z += dz * 0.075f;
-
-                // Face the direction of travel without using atan/atan2.
-                if (Math.abs(dx) > Math.abs(dz)) {
-                    yaw = dx > 0.0f ? 90.0f : -90.0f;
-                } else {
-                    yaw = dz > 0.0f ? 0.0f : 180.0f;
-                }
+            // Forward/backward movement follows Mario's smoothed facing.
+            float move = 0.0f;
+            if (up) move += 1.0f;
+            if (down) move -= 1.0f;
+            if (move != 0.0f) {
+                double a = yaw * 0.0174532925;
+                x += (float)Math.sin(a) * move * 0.075f;
+                z += (float)Math.cos(a) * move * 0.075f;
             }
 
             if (jump && grounded) {
@@ -282,8 +281,8 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
         private void setKey(int keyCode, boolean value) {
             if (keyCode == '2') up = value;
             else if (keyCode == '8') down = value;
-            else if (keyCode == '4') left = value;
-            else if (keyCode == '6') right = value;
+            else if (keyCode == '6') left = value;
+            else if (keyCode == '4') right = value;
             else if (keyCode == '5' || keyCode == ' ' || keyCode == -5) jump = value;
             else {
                 try {
