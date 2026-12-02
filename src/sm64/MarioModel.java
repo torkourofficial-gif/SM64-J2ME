@@ -308,44 +308,34 @@ final class MarioModel {
         else region=5;
 
         if(region==0) {
-            // The torso shares the neck and hip bones at the actual mesh joins.
+            // At each body seam, blend with the nearest adjacent joint only.
+            // This keeps every vertex to a maximum of two bone influences.
             int neck=proximityWeight(v,p,NECK,70.0f,125.0f);
             int rightHip=proximityWeight(v,p,R_HIP,60.0f,130.0f);
             int leftHip=proximityWeight(v,p,L_HIP,60.0f,130.0f);
-            int used=neck+rightHip+leftHip;
-            if(used>255) {
-                float factor=255.0f/(float)used;
-                neck=(int)(neck*factor);
-                rightHip=(int)(rightHip*factor);
-                leftHip=255-neck-rightHip;
-                used=255;
-            }
-            int base=255-used;
+            int seamBone=NECK;
+            int seamWeight=neck;
+            if(rightHip>seamWeight) { seamBone=R_HIP; seamWeight=rightHip; }
+            if(leftHip>seamWeight) { seamBone=L_HIP; seamWeight=leftHip; }
+            int base=255-seamWeight;
             int torsoBase=quantizeWeight(blendWeight(p[v*3+1],520.0f,620.0f));
             int torso=base*torsoBase/255;
             int pelvis=base-torso;
-            if(bone==NECK) return neck;
-            if(bone==R_HIP) return rightHip;
-            if(bone==L_HIP) return leftHip;
-            if(bone==TORSO) return torso;
-            if(bone==PELVIS) return pelvis;
+            int baseBone=torso>=pelvis ? TORSO : PELVIS;
+            if(bone==seamBone) return seamWeight;
+            if(bone==baseBone) return base;
             return 0;
         }
         if(region==15) return bone==NECK ? 255 : 0;
         if(region==2) {
-            // Head vertices at both shoulder seams share the shoulder bones.
+            // Head vertices blend into the nearer shoulder around the seam.
             int leftShoulder=proximityWeight(v,p,L_SHOULDER,70.0f,125.0f);
             int rightShoulder=proximityWeight(v,p,R_SHOULDER,70.0f,125.0f);
-            int used=leftShoulder+rightShoulder;
-            if(used>220) {
-                float factor=220.0f/(float)used;
-                leftShoulder=(int)(leftShoulder*factor);
-                rightShoulder=220-leftShoulder;
-            }
             if(v>=1548) return bone==NECK ? 255 : 0;
-            if(bone==NECK) return 255-leftShoulder-rightShoulder;
-            if(bone==L_SHOULDER) return leftShoulder;
-            if(bone==R_SHOULDER) return rightShoulder;
+            int seamBone=leftShoulder>=rightShoulder ? L_SHOULDER : R_SHOULDER;
+            int seamWeight=leftShoulder>=rightShoulder ? leftShoulder : rightShoulder;
+            if(bone==seamBone) return seamWeight;
+            if(bone==NECK) return 255-seamWeight;
             return 0;
         }
         if(region==8) return bone==R_HAND ? 255 : 0;
