@@ -43,7 +43,9 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
         private Graphics3D renderer;
         private World world;
         private Camera camera;
-        private Group mario;
+        private MarioModel.Rig mario;
+        private float animationPhase;
+        private int landingTicks;
         private float x, z, y, verticalSpeed;
         private float yaw;
         private float targetYaw;
@@ -161,10 +163,8 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             marioAppearance.setPolygonMode(marioPolygons);
 
             loadStage = "building Mario mesh";
-            Mesh marioMesh = MarioModel.createMesh(marioAppearance);
-            mario = new Group();
-            mario.addChild(marioMesh);
-            world.addChild(mario);
+            mario = MarioModel.createRig(marioAppearance);
+            world.addChild(mario.root);
             loadStage = "setting camera";
             updateCamera();
             loadStage = "ready";
@@ -410,11 +410,34 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
                     y = 0.0f;
                     verticalSpeed = 0.0f;
                     grounded = true;
+                    landingTicks = 7;
                 }
             }
 
-            mario.setTranslation(x, y, z);
-            mario.setOrientation(yaw, 0.0f, 1.0f, 0.0f);
+            mario.root.setTranslation(x, y, z);
+            mario.root.setOrientation(yaw, 0.0f, 1.0f, 0.0f);
+
+            int animation = MarioModel.ANIM_IDLE;
+            if (landingTicks > 0) {
+                animation = MarioModel.ANIM_LAND;
+                landingTicks--;
+            } else if (!grounded) {
+                animation = verticalSpeed > 0.015f
+                        ? MarioModel.ANIM_JUMP : MarioModel.ANIM_FALL;
+            } else if (hasInput && mustTurnFirst) {
+                animation = MarioModel.ANIM_TURN;
+            } else if (Math.abs(forwardVel) > 1.0f) {
+                if (reverse || forwardVel < 0.0f) {
+                    animation = MarioModel.ANIM_BACKWARD;
+                } else if (forwardVel > 27.0f) {
+                    animation = MarioModel.ANIM_RUN;
+                } else {
+                    animation = MarioModel.ANIM_WALK;
+                }
+            }
+            animationPhase += 0.14f + Math.abs(forwardVel) * 0.012f;
+            if (animationPhase > 1000.0f) animationPhase -= 1000.0f;
+            mario.animate(animation, animationPhase);
             updateCamera();
         }
 
