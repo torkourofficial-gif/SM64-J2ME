@@ -203,19 +203,32 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             if (cameraPitch < -35.0f) cameraPitch = -35.0f;
             if (cameraPitch > 35.0f) cameraPitch = 35.0f;
 
-            float dx = 0.0f, dz = 0.0f;
-            if (up) dz += 1.0f;
-            if (down) dz -= 1.0f;
-            if (left) dx -= 1.0f;
-            if (right) dx += 1.0f;
-            if (dx != 0.0f || dz != 0.0f) {
-                float length = (float)Math.sqrt(dx * dx + dz * dz);
-                dx /= length;
-                dz /= length;
+            // Movement is relative to the camera, not to Mario's facing.
+            float inputX = 0.0f, inputZ = 0.0f;
+            if (up) inputZ += 1.0f;
+            if (down) inputZ -= 1.0f;
+            if (left) inputX -= 1.0f;
+            if (right) inputX += 1.0f;
+            if (inputX != 0.0f || inputZ != 0.0f) {
+                float length = (float)Math.sqrt(inputX * inputX + inputZ * inputZ);
+                inputX /= length;
+                inputZ /= length;
+
+                double cameraAngle = cameraYaw * 0.0174532925;
+                float sinCamera = (float)Math.sin(cameraAngle);
+                float cosCamera = (float)Math.cos(cameraAngle);
+                float dx = inputX * cosCamera + inputZ * sinCamera;
+                float dz = -inputX * sinCamera + inputZ * cosCamera;
+
                 x += dx * 0.075f;
                 z += dz * 0.075f;
-                if (Math.abs(dx) > Math.abs(dz)) yaw = dx > 0 ? 90.0f : -90.0f;
-                else yaw = dz > 0 ? 0.0f : 180.0f;
+
+                // Face the direction of travel without using atan/atan2.
+                if (Math.abs(dx) > Math.abs(dz)) {
+                    yaw = dx > 0.0f ? 90.0f : -90.0f;
+                } else {
+                    yaw = dz > 0.0f ? 0.0f : 180.0f;
+                }
             }
 
             if (jump && grounded) {
@@ -238,7 +251,8 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
         }
 
         private void updateCamera() {
-            float viewYaw = yaw + cameraYaw;
+            // Camera orbit is independent from Mario's body rotation.
+            float viewYaw = cameraYaw;
             double a = viewYaw * 0.0174532925;
             float cx = x - (float)Math.sin(a) * 4.2f;
             float cz = z - (float)Math.cos(a) * 4.2f;
