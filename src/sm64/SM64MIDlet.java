@@ -186,6 +186,7 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             BufferedReader reader = new BufferedReader(new InputStreamReader(in));
             Vector vertices = new Vector();
             Vector texCoords = new Vector();
+            Vector vertexNormals = new Vector();
             Vector faces = new Vector();
             String line;
             while ((line = reader.readLine()) != null) {
@@ -204,10 +205,17 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
                     uv[0] = Float.parseFloat(st.nextToken());
                     uv[1] = Float.parseFloat(st.nextToken());
                     texCoords.addElement(uv);
+                } else if ("vn".equals(kind)) {
+                    float[] normal = new float[3];
+                    normal[0] = Float.parseFloat(st.nextToken());
+                    normal[1] = Float.parseFloat(st.nextToken());
+                    normal[2] = Float.parseFloat(st.nextToken());
+                    vertexNormals.addElement(normal);
                 } else if ("f".equals(kind)) {
                     int count = st.countTokens();
                     int[] vi = new int[count];
                     int[] ti = new int[count];
+                    int[] ni = new int[count];
                     for (int i = 0; i < count; i++) {
                         String token = st.nextToken();
                         int slash1 = token.indexOf('/');
@@ -215,8 +223,10 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
                         vi[i] = Integer.parseInt(token.substring(0, slash1)) - 1;
                         ti[i] = Integer.parseInt(token.substring(slash1 + 1,
                                 slash2 < 0 ? token.length() : slash2)) - 1;
+                        ni[i] = slash2 < 0 ? 0 :
+                                Integer.parseInt(token.substring(slash2 + 1)) - 1;
                     }
-                    faces.addElement(new Face(vi, ti));
+                    faces.addElement(new Face(vi, ti, ni));
                 }
             }
             reader.close();
@@ -245,6 +255,7 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
 
             short[] p = new short[vertexCount * 3];
             short[] uv = new short[vertexCount * 2];
+            byte[] normalData = new byte[vertexCount * 3];
             int[] indices = new int[vertexCount];
             float scale = 1.65f / (maxY - minY);
             int at = 0;
@@ -256,11 +267,15 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
                         int corner = corners[c];
                         float[] v = (float[])vertices.elementAt(f.v[corner]);
                         float[] t = (float[])texCoords.elementAt(f.t[corner]);
+                        float[] normal = (float[])vertexNormals.elementAt(f.n[corner]);
                         p[at * 3] = (short)((v[0] - (minX + maxX) * 0.5f) * scale * 1000.0f);
                         p[at * 3 + 1] = (short)((v[1] - minY) * scale * 1000.0f);
                         p[at * 3 + 2] = (short)((v[2] - (minZ + maxZ) * 0.5f) * scale * 1000.0f);
                         uv[at * 2] = (short)(t[0] * 10000.0f);
                         uv[at * 2 + 1] = (short)(t[1] * 10000.0f);
+                        normalData[at * 3] = (byte)(normal[0] * 127.0f);
+                        normalData[at * 3 + 1] = (byte)(normal[1] * 127.0f);
+                        normalData[at * 3 + 2] = (byte)(normal[2] * 127.0f);
                         indices[at] = at;
                         at++;
                     }
@@ -271,8 +286,11 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             positions.set(0, vertexCount, p);
             VertexArray texArray = new VertexArray(vertexCount, 2, 2);
             texArray.set(0, vertexCount, uv);
+            VertexArray normalArray = new VertexArray(vertexCount, 3, 1);
+            normalArray.set(0, vertexCount, normalData);
             VertexBuffer vb = new VertexBuffer();
             vb.setPositions(positions, 0.001f, null);
+            vb.setNormals(normalArray);
             vb.setTexCoords(0, texArray, 0.0001f, null);
             int[] strips = new int[vertexCount / 3];
             for (int i = 0; i < strips.length; i++) strips[i] = 3;
@@ -394,6 +412,9 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
     private static final class Face {
         int[] v;
         int[] t;
-        Face(int[] vertices, int[] tex) { v = vertices; t = tex; }
+        int[] n;
+        Face(int[] vertices, int[] tex, int[] normals) {
+            v = vertices; t = tex; n = normals;
+        }
     }
 }
