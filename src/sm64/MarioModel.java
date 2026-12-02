@@ -83,11 +83,17 @@ final class MarioModel {
                 thighLeft, shinLeft, shoeLeft,
                 thighRight, shinRight, shoeRight
             };
+            // Channel positions follow the actual mario_geo_body traversal:
+            // root 0, butt 6, torso 9, head 12,
+            // left shoulder/forearm 15/21, right shoulder/forearm 27/33,
+            // left hip/knee/foot 39/45/48, right hip/knee/foot 51/57/60.
+            // The OBJ rig has fewer nodes than the original GeoLayout, so
+            // zero-offset upper-arm and thigh intermediary nodes are collapsed.
             rotationChannels = new int[] {
                 9, 12,
-                15, 18, 24, 27,
-                33, 36, 39,
-                42, 45, 48
+                15, 21, 27, 33,
+                39, 45, 48,
+                51, 57, 60
             };
             pivotX = new float[] {
                 0.0f, 0.0f,
