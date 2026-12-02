@@ -46,3 +46,20 @@ ant
 ```
 
 If your NetBeans Mobility installation already manages the MIDP/M3G boot classpath, you can also add `src` as the source folder and keep the two resource files at the project root.
+
+
+## Original SM64 animations
+
+The player now reads the original compressed animation channels used by
+[sm64js/sm64js](https://github.com/sm64js/sm64js), based on its
+`src/actors/mario/marioAnimData.js` and Mario GeoLayout channel order.
+The selected Java ME resource contains idle, walk, run, single-jump, fall,
+landing and left/right sidestep cycles. Animation frames are decoded from
+16-bit samples at runtime; the full JavaScript animation table is not loaded
+or interpreted by the MIDlet.
+
+The adapted OBJ rig uses the matching torso, head, arm, forearm, thigh, shin
+and foot rotation channels. Static bind-pose orientation is removed per
+animation so the existing OBJ geometry is not rotated twice. This is a
+targeted port of the main gameplay actions, not yet every cinematic,
+swimming, climbing, object-carrying or damage animation in the original table.
