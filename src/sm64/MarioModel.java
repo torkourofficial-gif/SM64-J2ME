@@ -153,21 +153,67 @@ final class MarioModel {
         }
     }
 
+    private static final String[] BODY_PART_FACES = {
+        "01bc01bd01be01bf01c001c101c201c301c401c501c601c701c801c901ca01cb01cc01cd01ce01cf01d001d101d201d301d401d5",
+        "0170017101720173017401750176017701780179017a017b017c017d017e017f0180018101820183018401850186018701880189",
+        "01a801a901aa01ab01ac01ad01ae01af01b001b101b201b301b401b501b601b701b801b901ba01bb",
+        "015c015d015e015f0160016101620163016401650166016701680169016a016b016c016d016e016f",
+        "018a018b018c018d018e018f0190019101920193019401950196019701980199019a019b019c019d019e019f01a001a101a201a301a401a501a601a7",
+        "013e013f0140014101420143014401450146014701480149014a014b014c014d014e014f0150015101520153015401550156015701580159015a015b",
+        "0000000100020003000400050006000700080009000a000b000c000d000e000f0010001100120013001400150016001700180019001a001b001c001d001e001f0020002100220023002400250026002700280029002a002b002c002d002e002f0030003100320033003400350036003700380039003a003b003c003d003e003f00400041004200430044004500460047",
+        "00480049004a004b004c004d004e004f0050005100520053005400550056005700580059005a005b005c005d005e005f0060006100620063006400650066006700680069006a006b006c006d006e006f0070007100720073007400750076007700780079007a007b007c007d007e007f0080008100820083008400850086008700880089008a008b008c008d008e008f0090009100920093009400950096009700980099009a009b009c009d009e009f00a000a100a200a300a400a500a600a700a800a900aa00ab00ac00ad00ae00af00b000b100b200b300b400b500b600b700b800b900ba00bb00bc00bd",
+        "01220123012401250126012701280129012a012b012c012d012e012f0130013101320133013401350136013701380139013a013b013c013d",
+        "00fe00ff0100010101020103010401050106010701080109010a010b010c010d010e010f0110011101120113011401150116011701180119011a011b011c011d011e011f01200121",
+        "00be00bf00c000c100c200c300c400c500c600c700c800c900ca00cb00cc00cd00ce00cf00d000d100d200d300d400d500d600d700d800d900da00db00dc00dd00de00df00e000e1",
+        "00e200e300e400e500e600e700e800e900ea00eb00ec00ed00ee00ef00f000f100f200f300f400f500f600f700f800f900fa00fb00fc00fd"
+    };
+
+    private static final String[] BODY_PART_FACES = {
+        "01bc01bd01be01bf01c001c101c201c301c401c501c601c701c801c901ca01cb01cc01cd01ce01cf01d001d101d201d301d401d5",
+        "0170017101720173017401750176017701780179017a017b017c017d017e017f0180018101820183018401850186018701880189",
+        "01a801a901aa01ab01ac01ad01ae01af01b001b101b201b301b401b501b601b701b801b901ba01bb",
+        "015c015d015e015f0160016101620163016401650166016701680169016a016b016c016d016e016f",
+        "018a018b018c018d018e018f0190019101920193019401950196019701980199019a019b019c019d019e019f01a001a101a201a301a401a501a601a7",
+        "013e013f0140014101420143014401450146014701480149014a014b014c014d014e014f0150015101520153015401550156015701580159015a015b",
+        "0000000100020003000400050006000700080009000a000b000c000d000e000f0010001100120013001400150016001700180019001a001b001c001d001e001f0020002100220023002400250026002700280029002a002b002c002d002e002f0030003100320033003400350036003700380039003a003b003c003d003e003f00400041004200430044004500460047",
+        "00480049004a004b004c004d004e004f0050005100520053005400550056005700580059005a005b005c005d005e005f0060006100620063006400650066006700680069006a006b006c006d006e006f0070007100720073007400750076007700780079007a007b007c007d007e007f0080008100820083008400850086008700880089008a008b008c008d008e008f0090009100920093009400950096009700980099009a009b009c009d009e009f00a000a100a200a300a400a500a600a700a800a900aa00ab00ac00ad00ae00af00b000b100b200b300b400b500b600b700b800b900ba00bb00bc00bd",
+        "01220123012401250126012701280129012a012b012c012d012e012f0130013101320133013401350136013701380139013a013b013c013d",
+        "00fe00ff0100010101020103010401050106010701080109010a010b010c010d010e010f0110011101120113011401150116011701180119011a011b011c011d011e011f01200121",
+        "00be00bf00c000c100c200c300c400c500c600c700c800c900ca00cb00cc00cd00ce00cf00d000d100d200d300d400d500d600d700d800d900da00db00dc00dd00de00df00e000e1",
+        "00e200e300e400e500e600e700e800e900ea00eb00ec00ed00ee00ef00f000f100f200f300f400f500f600f700f800f900fa00fb00fc00fd"
+    };
+
+    private static int[] decodeFaceList(String data) {
+        int count = data.length() / 4;
+        int[] faces = new int[count];
+        for (int i = 0; i < count; i++) {
+            int p = i * 4;
+            faces[i] = (hex(data.charAt(p)) << 12)
+                    | (hex(data.charAt(p + 1)) << 8)
+                    | (hex(data.charAt(p + 2)) << 4)
+                    | hex(data.charAt(p + 3));
+        }
+        return faces;
+    }
+
+    private static Group joint(Group parent, float x, float y, float z) {
+        Group g = new Group();
+        g.setTranslation(x, y, z);
+        parent.addChild(g);
+        return g;
+    }
+
     static Rig createRig(Appearance appearance) {
         short[] p = decodeShorts(POSITION_DATA, VERTEX_COUNT * 3);
         short[] uv = decodeShorts(UV_DATA, VERTEX_COUNT * 2);
-        for (int i = 1; i < uv.length; i += 2) {
-            uv[i] = (short)(10000 - uv[i]);
-        }
+        for (int i = 1; i < uv.length; i += 2) uv[i] = (short)(10000 - uv[i]);
         byte[] normals = decodeBytes(NORMAL_DATA, VERTEX_COUNT * 3);
-
         VertexArray positions = new VertexArray(VERTEX_COUNT, 3, 2);
         positions.set(0, VERTEX_COUNT, p);
         VertexArray texCoords = new VertexArray(VERTEX_COUNT, 2, 2);
         texCoords.set(0, VERTEX_COUNT, uv);
         VertexArray normalArray = new VertexArray(VERTEX_COUNT, 3, 1);
         normalArray.set(0, VERTEX_COUNT, normals);
-
         VertexBuffer vb = new VertexBuffer();
         vb.setPositions(positions, 0.001f, null);
         vb.setNormals(normalArray);
@@ -184,105 +230,70 @@ final class MarioModel {
         gloveAppearance.setPolygonMode(glovePolygons);
 
         Group root = new Group();
+        Group torso = joint(root, -0.00300f, 0.56400f, -0.04550f);
+        Group chest = joint(torso, 0.00150f, 0.16550f, 0.00950f);
+        Group head = joint(chest, 0.0f, 0.0f, 0.0f);
 
-        // Pelvis/butt node, followed by the independently animated torso node.
-        Group torso = new Group();
-        torso.setTranslation(0.0f, 0.48f, 0.0f);
-        root.addChild(torso);
-        Mesh torsoMesh = partMesh(vb, 46, 72, appearance);
-        torsoMesh.setTranslation(0.0f, -0.48f, 0.0f);
+        Mesh torsoMesh = partMesh(vb, decodeFaceList(BODY_PART_FACES[6]), 46, appearance);
+        torsoMesh.setTranslation(0.003f, -0.564f, 0.0455f);
         torso.addChild(torsoMesh);
-
-        Group chest = new Group();
-        chest.setTranslation(0.0f, 0.08f, 0.0f);
-        torso.addChild(chest);
-
-        Group head = new Group();
-        head.setTranslation(0.0f, 0.14f, 0.0f);
-        chest.addChild(head);
-        Mesh headMesh = partMesh(vb, 118, 118, appearance);
-        headMesh.setTranslation(0.0f, -0.70f, 0.0f);
-        head.addChild(headMesh);
-        Mesh capMesh = partMesh(vb, 516, 190, appearance);
-        capMesh.setTranslation(0.0f, -0.70f, 0.0f);
+        Mesh headMesh = partMesh(vb, decodeFaceList(BODY_PART_FACES[7]), 46, appearance);
+        headMesh.setTranslation(0.0015f, -0.7295f, 0.036f);
+        chest.addChild(headMesh);
+        Mesh capMesh = partMesh(vb, 1548, 190, appearance);
+        capMesh.setTranslation(0.0015f, -0.7295f, 0.036f);
         head.addChild(capMesh);
 
-        // Mario's right side is the negative-X side in this OBJ.
-        Group armRight = new Group();
-        armRight.setTranslation(-0.22f, 0.30f, -0.07f);
-        chest.addChild(armRight);
-        Mesh upperRight = partMesh(vb, 300, 36, appearance);
-        upperRight.setTranslation(0.22f, -0.86f, 0.07f);
+        Group armRight = joint(chest, -0.28900f, 0.12450f, -0.02400f);
+        Mesh upperRight = partMesh(vb, decodeFaceList(BODY_PART_FACES[9]), 46, appearance);
+        upperRight.setTranslation(0.2905f, -0.854f, 0.06f);
         armRight.addChild(upperRight);
-        Group forearmRight = new Group();
-        forearmRight.setTranslation(-0.20f, 0.0f, 0.0f);
-        armRight.addChild(forearmRight);
-        Mesh lowerRight = partMesh(vb, 336, 28, appearance);
-        lowerRight.setTranslation(0.42f, -0.86f, 0.07f);
+        Group forearmRight = joint(armRight, -0.15700f, -0.00150f, 0.00250f);
+        Mesh lowerRight = partMesh(vb, decodeFaceList(BODY_PART_FACES[8]), 46, appearance);
+        lowerRight.setTranslation(0.4475f, -0.8525f, 0.0575f);
         forearmRight.addChild(lowerRight);
-        Group handRight = new Group();
-        handRight.setTranslation(0.42f, 0.0f, 0.0f);
-        forearmRight.addChild(handRight);
+        Group handRight = joint(forearmRight, -0.21300f, -0.01900f, -0.00850f);
         Mesh gloveRight = partMesh(vb, 0, 46, gloveAppearance);
-        gloveRight.setTranslation(0.0f, -0.86f, 0.07f);
+        gloveRight.setTranslation(0.6605f, -0.8335f, 0.066f);
         handRight.addChild(gloveRight);
 
-        Group armLeft = new Group();
-        armLeft.setTranslation(0.22f, 0.30f, -0.07f);
-        chest.addChild(armLeft);
-        Mesh upperLeft = partMesh(vb, 236, 36, appearance);
-        upperLeft.setTranslation(-0.22f, -0.86f, 0.07f);
+        Group armLeft = joint(chest, 0.28750f, 0.12700f, -0.02950f);
+        Mesh upperLeft = partMesh(vb, decodeFaceList(BODY_PART_FACES[10]), 46, appearance);
+        upperLeft.setTranslation(-0.286f, -0.8565f, 0.0655f);
         armLeft.addChild(upperLeft);
-        Group forearmLeft = new Group();
-        forearmLeft.setTranslation(0.20f, 0.0f, 0.0f);
-        armLeft.addChild(forearmLeft);
-        Mesh lowerLeft = partMesh(vb, 272, 28, appearance);
-        lowerLeft.setTranslation(-0.42f, -0.86f, 0.07f);
+        Group forearmLeft = joint(armLeft, 0.15250f, 0.00250f, 0.00550f);
+        Mesh lowerLeft = partMesh(vb, decodeFaceList(BODY_PART_FACES[11]), 46, appearance);
+        lowerLeft.setTranslation(-0.4385f, -0.859f, 0.06f);
         forearmLeft.addChild(lowerLeft);
-        Group handLeft = new Group();
-        handLeft.setTranslation(-0.42f, 0.0f, 0.0f);
-        forearmLeft.addChild(handLeft);
-        Mesh gloveLeft = partMesh(vb, 706, 46, gloveAppearance);
-        gloveLeft.setTranslation(0.0f, -0.86f, 0.07f);
+        Group handLeft = joint(forearmLeft, 0.22050f, -0.01450f, -0.00400f);
+        Mesh gloveLeft = partMesh(vb, 2118, 46, gloveAppearance);
+        gloveLeft.setTranslation(-0.659f, -0.8445f, 0.064f);
         handLeft.addChild(gloveLeft);
 
-        // Legs are children of the pelvis node, matching Mario's GeoLayout.
-        Group thighRight = new Group();
-        thighRight.setTranslation(0.13f, 0.07f, -0.09f);
-        torso.addChild(thighRight);
-        Mesh thighRightMesh = partMesh(vb, 364, 30, appearance);
-        thighRightMesh.setTranslation(-0.13f, -0.07f, 0.09f);
+        Group thighRight = joint(torso, -0.13400f, -0.15500f, -0.02550f);
+        Mesh thighRightMesh = partMesh(vb, decodeFaceList(BODY_PART_FACES[4]), 46, appearance);
+        thighRightMesh.setTranslation(0.137f, -0.409f, 0.071f);
         thighRight.addChild(thighRightMesh);
-        Group shinRight = new Group();
-        shinRight.setTranslation(0.0f, -0.21f, 0.0f);
-        thighRight.addChild(shinRight);
-        Mesh shinRightMesh = partMesh(vb, 394, 20, appearance);
-        shinRightMesh.setTranslation(-0.13f, -0.34f, 0.09f);
+        Group shinRight = joint(thighRight, -0.00700f, -0.19600f, -0.00800f);
+        Mesh shinRightMesh = partMesh(vb, decodeFaceList(BODY_PART_FACES[2]), 46, appearance);
+        shinRightMesh.setTranslation(0.144f, -0.213f, 0.079f);
         shinRight.addChild(shinRightMesh);
-        Group shoeRight = new Group();
-        shoeRight.setTranslation(0.0f, -0.25f, 0.0f);
-        shinRight.addChild(shoeRight);
-        Mesh shoeRightMesh = partMesh(vb, 414, 26, appearance);
-        shoeRightMesh.setTranslation(-0.13f, -0.09f, 0.09f);
+        Group shoeRight = joint(shinRight, 0.00150f, -0.11750f, 0.05250f);
+        Mesh shoeRightMesh = partMesh(vb, decodeFaceList(BODY_PART_FACES[0]), 46, appearance);
+        shoeRightMesh.setTranslation(0.1425f, -0.0955f, 0.0265f);
         shoeRight.addChild(shoeRightMesh);
 
-        Group thighLeft = new Group();
-        thighLeft.setTranslation(-0.14f, 0.07f, -0.09f);
-        torso.addChild(thighLeft);
-        Mesh thighLeftMesh = partMesh(vb, 440, 30, appearance);
-        thighLeftMesh.setTranslation(0.14f, -0.07f, 0.09f);
+        Group thighLeft = joint(torso, 0.13400f, -0.15500f, -0.02400f);
+        Mesh thighLeftMesh = partMesh(vb, decodeFaceList(BODY_PART_FACES[5]), 46, appearance);
+        thighLeftMesh.setTranslation(-0.131f, -0.409f, 0.0695f);
         thighLeft.addChild(thighLeftMesh);
-        Group shinLeft = new Group();
-        shinLeft.setTranslation(0.0f, -0.21f, 0.0f);
-        thighLeft.addChild(shinLeft);
-        Mesh shinLeftMesh = partMesh(vb, 470, 20, appearance);
-        shinLeftMesh.setTranslation(0.14f, -0.34f, 0.09f);
+        Group shinLeft = joint(thighLeft, 0.00200f, -0.19200f, -0.00650f);
+        Mesh shinLeftMesh = partMesh(vb, decodeFaceList(BODY_PART_FACES[3]), 46, appearance);
+        shinLeftMesh.setTranslation(-0.133f, -0.217f, 0.076f);
         shinLeft.addChild(shinLeftMesh);
-        Group shoeLeft = new Group();
-        shoeLeft.setTranslation(0.0f, -0.25f, 0.0f);
-        shinLeft.addChild(shoeLeft);
-        Mesh shoeLeftMesh = partMesh(vb, 490, 26, appearance);
-        shoeLeftMesh.setTranslation(0.14f, -0.09f, 0.09f);
+        Group shoeLeft = joint(shinLeft, 0.00300f, -0.12050f, 0.05200f);
+        Mesh shoeLeftMesh = partMesh(vb, decodeFaceList(BODY_PART_FACES[1]), 46, appearance);
+        shoeLeftMesh.setTranslation(-0.136f, -0.0965f, 0.024f);
         shoeLeft.addChild(shoeLeftMesh);
 
         return new Rig(root, torso, chest, head,
@@ -294,14 +305,22 @@ final class MarioModel {
 
     private static Mesh partMesh(VertexBuffer vb, int firstFace,
                                  int faceCount, Appearance appearance) {
-        int vertexCount = faceCount * 3;
+        int[] faces = new int[faceCount];
+        for (int i = 0; i < faceCount; i++) faces[i] = firstFace + i;
+        return partMesh(vb, faces, 0, appearance);
+    }
+
+    private static Mesh partMesh(VertexBuffer vb, int[] faces,
+                                 int baseFace, Appearance appearance) {
+        int vertexCount = faces.length * 3;
         int[] indices = new int[vertexCount];
-        int[] strips = new int[faceCount];
-        int firstVertex = firstFace * 3;
-        for (int i = 0; i < vertexCount; i++) {
-            indices[i] = firstVertex + i;
-        }
-        for (int i = 0; i < faceCount; i++) {
+        int[] strips = new int[faces.length];
+        int out = 0;
+        for (int i = 0; i < faces.length; i++) {
+            int first = (baseFace + faces[i]) * 3;
+            indices[out++] = first;
+            indices[out++] = first + 1;
+            indices[out++] = first + 2;
             strips[i] = 3;
         }
         TriangleStripArray triangles = new TriangleStripArray(indices, strips);
