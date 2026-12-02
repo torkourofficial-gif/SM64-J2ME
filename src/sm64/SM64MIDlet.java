@@ -451,7 +451,7 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             // Render the initial SM64 frame first, then advance one source
             // frame for the next game-area update (same order as geo_update_animation_frame).
             mario.animate(animation, animationFrame);
-            if (animationFrame < 100000) animationFrame++;
+            if (animationFrame < 2000000000) animationFrame++;
             updateCamera();
         }
 
