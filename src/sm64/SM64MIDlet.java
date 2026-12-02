@@ -44,7 +44,8 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
         private World world;
         private Camera camera;
         private MarioModel.Rig mario;
-        private float animationPhase;
+        private int animationFrame;
+        private int currentAnimation = -1;
         private int landingTicks;
         private float x, z, y, verticalSpeed;
         private float yaw;
