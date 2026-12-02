@@ -9,7 +9,7 @@ A small Java ME / M3G prototype that puts Mario in a third-person 3D scene.
 - Third-person camera follows Mario and stays behind his facing direction.
 - Basic ground movement, turning, jumping and gravity.
 - Articulated Mario rig (torso, head/cap, upper/lower arms, thighs, shins and shoes).
-- Lightweight idle, walk, run, backward, turn, jump, fall and landing animations driven by the movement state.
+- Original SM64 keyframe animations for idle, walk, run, jump, fall, landing and sidestep, driven by the movement state.
 - The game loop and scene live in `src/sm64/SM64MIDlet.java`; the compact model, articulated hierarchy and animation player live in `src/sm64/MarioModel.java`.
 
 ## Controls
@@ -35,7 +35,7 @@ Keep these files at the project root so they are available as MIDP resources:
 - A runtime or emulator with JSR-184 (Mobile 3D Graphics API / M3G).
 - The M3G API jar available to the compiler.
 
-The project is intentionally a minimal starting point, not a complete Super Mario 64 port. The current animation player uses compact SM64-style action poses on the adapted rig; exact playback of the original game's full keyframe tables is not included yet. Physics, collision, level geometry, sound and menus are still to be added.
+The project is intentionally a minimal starting point, not a complete Super Mario 64 port. Physics, collision, level geometry, sound and menus are still to be added.
 
 ## Building
 
@@ -50,16 +50,22 @@ If your NetBeans Mobility installation already manages the MIDP/M3G boot classpa
 
 ## Original SM64 animations
 
-The player now reads the original compressed animation channels used by
-[sm64js/sm64js](https://github.com/sm64js/sm64js), based on its
-`src/actors/mario/marioAnimData.js` and Mario GeoLayout channel order.
-The selected Java ME resource contains idle, walk, run, single-jump, fall,
-landing and left/right sidestep cycles. Animation frames are decoded from
-16-bit samples at runtime; the full JavaScript animation table is not loaded
-or interpreted by the MIDlet.
+The player uses selected original compressed animation channels from
+[sm64js/sm64js](https://github.com/sm64js/sm64js), extracted from
+`src/actors/mario/marioAnimData.js`. The data is embedded in
+`src/sm64/MarioAnimationData.java`; the MIDlet does not need a `.dat` file,
+JSON parser or JavaScript runtime.
 
-The adapted OBJ rig uses the matching torso, head, arm, forearm, thigh, shin
-and foot rotation channels. Static bind-pose orientation is removed per
-animation so the existing OBJ geometry is not rotated twice. This is a
-targeted port of the main gameplay actions, not yet every cinematic,
-swimming, climbing, object-carrying or damage animation in the original table.
+The animation player preserves each record's initial frame, loop window,
+flags and indexed sample offsets. It follows the source frame direction and
+no-loop behavior, and advances one source frame per game-area update. The rig
+follows the animated-part order in `mario_geo_body`: root, butt, torso, neck,
+left arm/forearm/hand, right arm/forearm/hand, then the left and right leg
+chains. The OBJ combines each hand with its forearm, so those hand channels
+are skipped without shifting later channels. The OBJ coordinate basis is
+converted from the SM64 model basis before applying Euler rotations.
+
+Selected actions include idle (`0xC3`), walking (`0x48`), running (`0x72`),
+single jump (`0x4D`), fall (`0x4E`), general landing (`0x57`) and sidesteps.
+This remains a targeted port of the main gameplay actions, not every
+cinematic, swimming, climbing, object-carrying or damage animation.
