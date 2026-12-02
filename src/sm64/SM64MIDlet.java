@@ -400,6 +400,7 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             z += (float)Math.cos(moveAngle) * worldSpeed;
 
             if (jump && grounded) {
+                landingTicks = 0;
                 verticalSpeed = 0.19f;
                 grounded = false;
             }
@@ -410,7 +411,7 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
                     y = 0.0f;
                     verticalSpeed = 0.0f;
                     grounded = true;
-                    landingTicks = 7;
+                    landingTicks = 24;
                 }
             }
 
@@ -425,7 +426,8 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
                 animation = verticalSpeed > 0.015f
                         ? MarioModel.ANIM_JUMP : MarioModel.ANIM_FALL;
             } else if (hasInput && mustTurnFirst) {
-                animation = MarioModel.ANIM_TURN;
+                animation = yawDifference >= 0.0f
+                        ? MarioModel.ANIM_TURN_LEFT : MarioModel.ANIM_TURN_RIGHT;
             } else if (Math.abs(forwardVel) > 1.0f) {
                 if (reverse || forwardVel < 0.0f) {
                     animation = MarioModel.ANIM_BACKWARD;
@@ -435,9 +437,14 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
                     animation = MarioModel.ANIM_WALK;
                 }
             }
-            animationPhase += 0.14f + Math.abs(forwardVel) * 0.012f;
-            if (animationPhase > 1000.0f) animationPhase -= 1000.0f;
-            mario.animate(animation, animationPhase);
+
+            // Each action advances through the original SM64 frame table.
+            if (animation != currentAnimation) {
+                currentAnimation = animation;
+                animationFrame = 0;
+            }
+            mario.animate(animation, animationFrame);
+            if (animationFrame < 10000) animationFrame++;
             updateCamera();
         }
 
