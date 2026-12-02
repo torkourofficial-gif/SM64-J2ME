@@ -39,12 +39,15 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
         private boolean running;
         private boolean paused;
         private boolean up, down, left, right, jump;
+        private boolean cameraUp, cameraDown, cameraLeft, cameraRight;
         private Graphics3D renderer;
         private World world;
         private Camera camera;
         private Group mario;
         private float x, z, y, verticalSpeed;
         private float yaw;
+        private float cameraYaw;
+        private float cameraPitch;
         private boolean grounded = true;
         private int width, height;
         private String loadError;
@@ -193,6 +196,13 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
         }
 
                 private void updateGame() {
+            if (cameraLeft) cameraYaw -= 2.5f;
+            if (cameraRight) cameraYaw += 2.5f;
+            if (cameraUp) cameraPitch -= 1.8f;
+            if (cameraDown) cameraPitch += 1.8f;
+            if (cameraPitch < -35.0f) cameraPitch = -35.0f;
+            if (cameraPitch > 35.0f) cameraPitch = 35.0f;
+
             float dx = 0.0f, dz = 0.0f;
             if (up) dz += 1.0f;
             if (down) dz -= 1.0f;
@@ -228,12 +238,13 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
         }
 
         private void updateCamera() {
-            double a = yaw * 0.0174532925;
+            float viewYaw = yaw + cameraYaw;
+            double a = viewYaw * 0.0174532925;
             float cx = x - (float)Math.sin(a) * 4.2f;
             float cz = z - (float)Math.cos(a) * 4.2f;
             Transform view = new Transform();
-            view.postRotate(180.0f + yaw, 0.0f, 1.0f, 0.0f);
-            view.postRotate(-14.0f, 1.0f, 0.0f, 0.0f);
+            view.postRotate(180.0f + viewYaw, 0.0f, 1.0f, 0.0f);
+            view.postRotate(-14.0f + cameraPitch, 1.0f, 0.0f, 0.0f);
             camera.setTransform(view);
             camera.setTranslation(cx, y + 2.35f, cz);
         }
@@ -263,10 +274,10 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             else {
                 try {
                     int action = getGameAction(keyCode);
-                    if (action == UP) up = value;
-                    else if (action == DOWN) down = value;
-                    else if (action == LEFT) left = value;
-                    else if (action == RIGHT) right = value;
+                    if (action == UP) cameraUp = value;
+                    else if (action == DOWN) cameraDown = value;
+                    else if (action == LEFT) cameraLeft = value;
+                    else if (action == RIGHT) cameraRight = value;
                     else if (action == FIRE) jump = value;
                 } catch (IllegalArgumentException ignored) {}
             }
