@@ -223,7 +223,9 @@ final class MarioModel {
         Mesh headMesh = partMesh(vb, decodeFaceList(BODY_PART_FACES[7]), 46, appearance);
         headMesh.setTranslation(0.0015f, -0.7295f, 0.036f);
         head.addChild(headMesh);
-        Mesh capMesh = partMesh(vb, 1548, 190, appearance);
+        // Face offsets are triangle indices, not flat vertex-array offsets.
+        // The cap begins at vertex 1548, therefore face 516.
+        Mesh capMesh = partMesh(vb, 516, 190, appearance);
         capMesh.setTranslation(0.0015f, -0.7295f, 0.036f);
         head.addChild(capMesh);
 
@@ -249,7 +251,8 @@ final class MarioModel {
         lowerLeft.setTranslation(-0.4385f, -0.859f, 0.06f);
         forearmLeft.addChild(lowerLeft);
         Group handLeft = joint(forearmLeft, 0.22050f, -0.01450f, -0.00400f);
-        Mesh gloveLeft = partMesh(vb, 2118, 46, gloveAppearance);
+        // The left fist begins at vertex 2118, therefore face 706.
+        Mesh gloveLeft = partMesh(vb, 706, 46, gloveAppearance);
         gloveLeft.setTranslation(-0.659f, -0.8445f, 0.064f);
         handLeft.addChild(gloveLeft);
 
