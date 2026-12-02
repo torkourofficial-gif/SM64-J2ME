@@ -110,15 +110,15 @@ final class MarioModel {
                 poseX[R_KNEE]=(float)Math.max(0.0,-bend)*28.0f;
                 poseX[L_FOOT]=-poseX[L_KNEE]*0.42f;
                 poseX[R_FOOT]=-poseX[R_KNEE]*0.42f;
-                poseX[L_SHOULDER]=-swing*0.72f;
-                poseX[R_SHOULDER]=swing*0.72f;
-                poseX[L_ELBOW]=8.0f+(float)Math.max(0.0,Math.sin(phase))*13.0f;
-                poseX[R_ELBOW]=8.0f+(float)Math.max(0.0,Math.sin(phase+3.14159))*13.0f;
+                poseY[L_SHOULDER]=-swing*0.72f;
+                poseY[R_SHOULDER]=swing*0.72f;
+                poseY[L_ELBOW]=8.0f+(float)Math.max(0.0,Math.sin(phase))*13.0f;
+                poseY[R_ELBOW]=8.0f+(float)Math.max(0.0,Math.sin(phase+3.14159))*13.0f;
                 poseX[TORSO]=action==ANIM_BACKWARD ? 5.0f : -3.0f;
                 if(action==ANIM_BACKWARD) {
                     poseX[L_HIP]=-poseX[L_HIP]; poseX[R_HIP]=-poseX[R_HIP];
-                    poseX[L_SHOULDER]=-poseX[L_SHOULDER];
-                    poseX[R_SHOULDER]=-poseX[R_SHOULDER];
+                    poseY[L_SHOULDER]=-poseY[L_SHOULDER];
+                    poseY[R_SHOULDER]=-poseY[R_SHOULDER];
                 }
             } else if(action==ANIM_RUN) {
                 phase=tick*0.46f;
@@ -129,10 +129,10 @@ final class MarioModel {
                 poseX[R_KNEE]=(float)Math.max(0.0,-bend)*52.0f;
                 poseX[L_FOOT]=-poseX[L_KNEE]*0.48f;
                 poseX[R_FOOT]=-poseX[R_KNEE]*0.48f;
-                poseX[L_SHOULDER]=-swing*0.78f;
-                poseX[R_SHOULDER]=swing*0.78f;
-                poseX[L_ELBOW]=22.0f+(float)Math.max(0.0,Math.sin(phase))*20.0f;
-                poseX[R_ELBOW]=22.0f+(float)Math.max(0.0,Math.sin(phase+3.14159))*20.0f;
+                poseY[L_SHOULDER]=-swing*0.78f;
+                poseY[R_SHOULDER]=swing*0.78f;
+                poseY[L_ELBOW]=22.0f+(float)Math.max(0.0,Math.sin(phase))*20.0f;
+                poseY[R_ELBOW]=22.0f+(float)Math.max(0.0,Math.sin(phase+3.14159))*20.0f;
                 poseX[TORSO]=-9.0f;
                 poseZ[L_SHOULDER]=-5.0f; poseZ[R_SHOULDER]=5.0f;
             } else if(action==ANIM_JUMP) {
@@ -141,14 +141,14 @@ final class MarioModel {
                 poseX[L_KNEE]=42.0f; poseX[R_KNEE]=42.0f;
                 poseX[L_FOOT]=-12.0f; poseX[R_FOOT]=-12.0f;
                 poseZ[L_SHOULDER]=-48.0f; poseZ[R_SHOULDER]=48.0f;
-                poseX[L_ELBOW]=-18.0f; poseX[R_ELBOW]=-18.0f;
+                poseY[L_ELBOW]=-18.0f; poseY[R_ELBOW]=-18.0f;
                 poseZ[NECK]=3.0f;
             } else if(action==ANIM_FALL) {
                 poseX[TORSO]=5.0f;
                 poseX[L_HIP]=14.0f; poseX[R_HIP]=14.0f;
                 poseX[L_KNEE]=28.0f; poseX[R_KNEE]=28.0f;
                 poseZ[L_SHOULDER]=-62.0f; poseZ[R_SHOULDER]=62.0f;
-                poseX[L_ELBOW]=-12.0f; poseX[R_ELBOW]=-12.0f;
+                poseY[L_ELBOW]=-12.0f; poseY[R_ELBOW]=-12.0f;
             } else if(action==ANIM_LAND) {
                 poseX[TORSO]=12.0f;
                 poseX[L_HIP]=-12.0f; poseX[R_HIP]=-12.0f;
@@ -168,8 +168,8 @@ final class MarioModel {
                 poseX[TORSO]=(float)Math.sin(phase)*1.8f;
                 poseY[NECK]=(float)Math.sin(phase*0.63f)*2.2f;
                 poseZ[NECK]=(float)Math.sin(phase*0.47f)*1.4f;
-                poseX[L_SHOULDER]=(float)Math.sin(phase*0.8f)*1.5f;
-                poseX[R_SHOULDER]=-poseX[L_SHOULDER];
+                poseY[L_SHOULDER]=(float)Math.sin(phase*0.8f)*1.5f;
+                poseY[R_SHOULDER]=-poseY[L_SHOULDER];
                 poseZ[L_SHOULDER]=-1.5f; poseZ[R_SHOULDER]=1.5f;
             }
 
