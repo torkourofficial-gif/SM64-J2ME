@@ -145,7 +145,7 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             marioPolygons.setShading(PolygonMode.SHADE_SMOOTH);
             marioAppearance.setPolygonMode(marioPolygons);
 
-            Mesh marioMesh = loadOBJ("/mario.obj", marioAppearance);
+            Mesh marioMesh = MarioModel.createMesh(marioAppearance);
             mario = new Group();
             mario.addChild(marioMesh);
             world.addChild(mario);
@@ -178,159 +178,6 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             pm.setCulling(PolygonMode.CULL_NONE);
             a.setPolygonMode(pm);
             return new Mesh(vb, new IndexBuffer[] {triangles}, new Appearance[] {a});
-        }
-
-        private String readOBJLine(InputStream in) throws Exception {
-            StringBuffer line = new StringBuffer();
-            int ch;
-            while ((ch = in.read()) != -1) {
-                if (ch == 10) break;
-                if (ch != 13) line.append((char)ch);
-            }
-            if (ch == -1 && line.length() == 0) return null;
-            return line.toString();
-        }
-
-        private String nextToken(String line, int[] cursor) {
-            int length = line.length();
-            while (cursor[0] < length && line.charAt(cursor[0]) <= ' ')
-                cursor[0]++;
-            if (cursor[0] >= length) return null;
-            int begin = cursor[0];
-            while (cursor[0] < length && line.charAt(cursor[0]) > ' ')
-                cursor[0]++;
-            return line.substring(begin, cursor[0]);
-        }
-
-        private Mesh loadOBJ(String path, Appearance appearance) throws Exception {
-            InputStream in = getClass().getResourceAsStream(path);
-            if (in == null) throw new Exception("Missing resource: " + path);
-            Vector vertices = new Vector();
-            Vector texCoords = new Vector();
-            Vector vertexNormals = new Vector();
-            Vector faces = new Vector();
-            String line;
-            while ((line = readOBJLine(in)) != null) {
-                line = line.trim();
-                if (line.length() == 0 || line.charAt(0) == '#') continue;
-                int[] cursor = new int[] {0};
-                String kind = nextToken(line, cursor);
-                if ("v".equals(kind)) {
-                    float[] v = new float[3];
-                    v[0] = Float.parseFloat(nextToken(line, cursor));
-                    v[1] = Float.parseFloat(nextToken(line, cursor));
-                    v[2] = Float.parseFloat(nextToken(line, cursor));
-                    vertices.addElement(v);
-                } else if ("vt".equals(kind)) {
-                    float[] uv = new float[2];
-                    uv[0] = Float.parseFloat(nextToken(line, cursor));
-                    uv[1] = Float.parseFloat(nextToken(line, cursor));
-                    texCoords.addElement(uv);
-                } else if ("vn".equals(kind)) {
-                    float[] normal = new float[3];
-                    normal[0] = Float.parseFloat(nextToken(line, cursor));
-                    normal[1] = Float.parseFloat(nextToken(line, cursor));
-                    normal[2] = Float.parseFloat(nextToken(line, cursor));
-                    vertexNormals.addElement(normal);
-                } else if ("f".equals(kind)) {
-                    Vector faceVertices = new Vector();
-                    Vector faceTexCoords = new Vector();
-                    Vector faceNormals = new Vector();
-                    String token;
-                    while ((token = nextToken(line, cursor)) != null) {
-                        int slash1 = token.indexOf('/');
-                        int slash2 = token.indexOf('/', slash1 + 1);
-                        if (slash1 <= 0 || slash2 < 0)
-                            throw new Exception("Invalid OBJ face: " + token);
-                        int vi = Integer.parseInt(token.substring(0, slash1)) - 1;
-                        int ti = Integer.parseInt(token.substring(slash1 + 1, slash2)) - 1;
-                        int ni = Integer.parseInt(token.substring(slash2 + 1)) - 1;
-                        faceVertices.addElement(new Integer(vi));
-                        faceTexCoords.addElement(new Integer(ti));
-                        faceNormals.addElement(new Integer(ni));
-                    }
-                    int count = faceVertices.size();
-                    int[] vi = new int[count];
-                    int[] ti = new int[count];
-                    int[] ni = new int[count];
-                    for (int i = 0; i < count; i++) {
-                        vi[i] = ((Integer)faceVertices.elementAt(i)).intValue();
-                        ti[i] = ((Integer)faceTexCoords.elementAt(i)).intValue();
-                        ni[i] = ((Integer)faceNormals.elementAt(i)).intValue();
-                    }
-                    if (count >= 3) faces.addElement(new Face(vi, ti, ni));
-                }
-            }
-            in.close();
-
-            if (vertices.size() == 0 || faces.size() == 0 || texCoords.size() == 0)
-                throw new Exception("Mario OBJ has no usable geometry/UVs");
-
-            float minX = 99999, minY = 99999, minZ = 99999;
-            float maxX = -99999, maxY = -99999, maxZ = -99999;
-            for (int i = 0; i < vertices.size(); i++) {
-                float[] v = (float[])vertices.elementAt(i);
-                if (v[0] < minX) minX = v[0];
-                if (v[0] > maxX) maxX = v[0];
-                if (v[1] < minY) minY = v[1];
-                if (v[1] > maxY) maxY = v[1];
-                if (v[2] < minZ) minZ = v[2];
-                if (v[2] > maxZ) maxZ = v[2];
-            }
-
-            int vertexCount = 0;
-            for (int i = 0; i < faces.size(); i++) {
-                Face f = (Face)faces.elementAt(i);
-                vertexCount += (f.v.length - 2) * 3;
-            }
-            if (vertexCount > 32760) throw new Exception("Mario OBJ is too large");
-
-            short[] p = new short[vertexCount * 3];
-            short[] uv = new short[vertexCount * 2];
-            byte[] normalData = new byte[vertexCount * 3];
-            int[] indices = new int[vertexCount];
-            float scale = 1.65f / (maxY - minY);
-            int at = 0;
-            for (int i = 0; i < faces.size(); i++) {
-                Face f = (Face)faces.elementAt(i);
-                for (int tri = 1; tri < f.v.length - 1; tri++) {
-                    int c0 = 0;
-                    int c1 = tri;
-                    int c2 = tri + 1;
-                    for (int c = 0; c < 3; c++) {
-                        int corner = c == 0 ? c0 : (c == 1 ? c1 : c2);
-                        float[] v = (float[])vertices.elementAt(f.v[corner]);
-                        float[] t = (float[])texCoords.elementAt(f.t[corner]);
-                        float[] normal = (float[])vertexNormals.elementAt(f.n[corner]);
-                        p[at * 3] = (short)((v[0] - (minX + maxX) * 0.5f) * scale * 1000.0f);
-                        p[at * 3 + 1] = (short)((v[1] - minY) * scale * 1000.0f);
-                        p[at * 3 + 2] = (short)((v[2] - (minZ + maxZ) * 0.5f) * scale * 1000.0f);
-                        uv[at * 2] = (short)(t[0] * 10000.0f);
-                        uv[at * 2 + 1] = (short)(t[1] * 10000.0f);
-                        normalData[at * 3] = (byte)(normal[0] * 127.0f);
-                        normalData[at * 3 + 1] = (byte)(normal[1] * 127.0f);
-                        normalData[at * 3 + 2] = (byte)(normal[2] * 127.0f);
-                        indices[at] = at;
-                        at++;
-                    }
-                }
-            }
-
-            VertexArray positions = new VertexArray(vertexCount, 3, 2);
-            positions.set(0, vertexCount, p);
-            VertexArray texArray = new VertexArray(vertexCount, 2, 2);
-            texArray.set(0, vertexCount, uv);
-            VertexArray normalArray = new VertexArray(vertexCount, 3, 1);
-            normalArray.set(0, vertexCount, normalData);
-            VertexBuffer vb = new VertexBuffer();
-            vb.setPositions(positions, 0.001f, null);
-            vb.setNormals(normalArray);
-            vb.setTexCoords(0, texArray, 0.0001f, null);
-            int[] strips = new int[vertexCount / 3];
-            for (int i = 0; i < strips.length; i++) strips[i] = 3;
-            TriangleStripArray triangles = new TriangleStripArray(indices, strips);
-            return new Mesh(vb, new IndexBuffer[] {triangles},
-                    new Appearance[] {appearance});
         }
 
                 private void updateGame() {
@@ -441,12 +288,4 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
         }
     }
 
-    private static final class Face {
-        int[] v;
-        int[] t;
-        int[] n;
-        Face(int[] vertices, int[] tex, int[] normals) {
-            v = vertices; t = tex; n = normals;
-        }
-    }
 }
