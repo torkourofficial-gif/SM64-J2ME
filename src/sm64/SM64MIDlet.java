@@ -130,6 +130,7 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             Texture2D texture = new Texture2D(textureData);
             texture.setFiltering(Texture2D.FILTER_NEAREST, Texture2D.FILTER_NEAREST);
             texture.setWrapping(Texture2D.WRAP_CLAMP, Texture2D.WRAP_CLAMP);
+            texture.setBlending(Texture2D.FUNC_MODULATE);
 
             Appearance marioAppearance = new Appearance();
             marioAppearance.setTexture(0, texture);
@@ -166,7 +167,8 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             vb.setPositions(positions, 0.001f, null);
             vb.setNormals(normals);
             int[] indices = new int[] {0, 2, 1, 1, 2, 3};
-            TriangleArray triangles = new TriangleArray(indices);
+            int[] strips = new int[] {3, 3};
+            TriangleStripArray triangles = new TriangleStripArray(indices, strips);
             Appearance a = new Appearance();
             Material m = new Material();
             m.setColor(Material.AMBIENT, 0xFFFFFFFF);
@@ -272,7 +274,9 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             VertexBuffer vb = new VertexBuffer();
             vb.setPositions(positions, 0.001f, null);
             vb.setTexCoords(0, texArray, 0.0001f, null);
-            TriangleArray triangles = new TriangleArray(indices);
+            int[] strips = new int[vertexCount / 3];
+            for (int i = 0; i < strips.length; i++) strips[i] = 3;
+            TriangleStripArray triangles = new TriangleStripArray(indices, strips);
             return new Mesh(vb, new IndexBuffer[] {triangles},
                     new Appearance[] {appearance});
         }
