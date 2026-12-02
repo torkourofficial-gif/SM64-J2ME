@@ -99,8 +99,7 @@ final class MarioModel {
             }
         }
 
-        private void applyJoint(int index, Group group,
-                                float tx, float ty, float tz) {
+        private void applyJoint(int index, Group group) {
             int p = index * 3;
             float x = pose[p] * (360.0f / 65536.0f);
             float y = pose[p + 1] * (360.0f / 65536.0f);
@@ -110,7 +109,6 @@ final class MarioModel {
             t.postRotate(x, 1.0f, 0.0f, 0.0f);
             t.postRotate(y, 0.0f, 1.0f, 0.0f);
             t.postRotate(z, 0.0f, 0.0f, 1.0f);
-            group.setTranslation(tx, ty, tz);
             group.setTransform(t);
         }
 
@@ -135,38 +133,23 @@ final class MarioModel {
             // Original GeoLayout animated-part order:
             // butt, torso, neck, left arm/forearm/hand, right arm/forearm/hand,
             // left thigh/leg/foot, right thigh/leg/foot.
-            applyJoint(0, torso, 0.0f, 0.48f, 0.0f);
-            applyJoint(1, chest, 0.0f, 0.08f, 0.0f);
-            applyJoint(2, head, 0.0f, 0.14f, 0.0f);
-            applyJoint(3, armLeft, 0.22f, 0.30f, -0.07f);
-            applyJoint(4, forearmLeft, 0.20f, 0.0f, 0.0f);
-            applyJoint(5, handLeft, -0.42f, 0.0f, 0.0f);
-            applyJoint(6, armRight, -0.22f, 0.30f, -0.07f);
-            applyJoint(7, forearmRight, -0.20f, 0.0f, 0.0f);
-            applyJoint(8, handRight, 0.42f, 0.0f, 0.0f);
-            applyJoint(9, thighLeft, -0.14f, 0.07f, -0.09f);
-            applyJoint(10, shinLeft, 0.0f, -0.21f, 0.0f);
-            applyJoint(11, shoeLeft, 0.0f, -0.25f, 0.0f);
-            applyJoint(12, thighRight, 0.13f, 0.07f, -0.09f);
-            applyJoint(13, shinRight, 0.0f, -0.21f, 0.0f);
-            applyJoint(14, shoeRight, 0.0f, -0.25f, 0.0f);
+            applyJoint(0, torso);
+            applyJoint(1, chest);
+            applyJoint(2, head);
+            applyJoint(3, armLeft);
+            applyJoint(4, forearmLeft);
+            applyJoint(5, handLeft);
+            applyJoint(6, armRight);
+            applyJoint(7, forearmRight);
+            applyJoint(8, handRight);
+            applyJoint(9, thighLeft);
+            applyJoint(10, shinLeft);
+            applyJoint(11, shoeLeft);
+            applyJoint(12, thighRight);
+            applyJoint(13, shinRight);
+            applyJoint(14, shoeRight);
         }
     }
-
-    private static final String[] BODY_PART_FACES = {
-        "01bc01bd01be01bf01c001c101c201c301c401c501c601c701c801c901ca01cb01cc01cd01ce01cf01d001d101d201d301d401d5",
-        "0170017101720173017401750176017701780179017a017b017c017d017e017f0180018101820183018401850186018701880189",
-        "01a801a901aa01ab01ac01ad01ae01af01b001b101b201b301b401b501b601b701b801b901ba01bb",
-        "015c015d015e015f0160016101620163016401650166016701680169016a016b016c016d016e016f",
-        "018a018b018c018d018e018f0190019101920193019401950196019701980199019a019b019c019d019e019f01a001a101a201a301a401a501a601a7",
-        "013e013f0140014101420143014401450146014701480149014a014b014c014d014e014f0150015101520153015401550156015701580159015a015b",
-        "0000000100020003000400050006000700080009000a000b000c000d000e000f0010001100120013001400150016001700180019001a001b001c001d001e001f0020002100220023002400250026002700280029002a002b002c002d002e002f0030003100320033003400350036003700380039003a003b003c003d003e003f00400041004200430044004500460047",
-        "00480049004a004b004c004d004e004f0050005100520053005400550056005700580059005a005b005c005d005e005f0060006100620063006400650066006700680069006a006b006c006d006e006f0070007100720073007400750076007700780079007a007b007c007d007e007f0080008100820083008400850086008700880089008a008b008c008d008e008f0090009100920093009400950096009700980099009a009b009c009d009e009f00a000a100a200a300a400a500a600a700a800a900aa00ab00ac00ad00ae00af00b000b100b200b300b400b500b600b700b800b900ba00bb00bc00bd",
-        "01220123012401250126012701280129012a012b012c012d012e012f0130013101320133013401350136013701380139013a013b013c013d",
-        "00fe00ff0100010101020103010401050106010701080109010a010b010c010d010e010f0110011101120113011401150116011701180119011a011b011c011d011e011f01200121",
-        "00be00bf00c000c100c200c300c400c500c600c700c800c900ca00cb00cc00cd00ce00cf00d000d100d200d300d400d500d600d700d800d900da00db00dc00dd00de00df00e000e1",
-        "00e200e300e400e500e600e700e800e900ea00eb00ec00ed00ee00ef00f000f100f200f300f400f500f600f700f800f900fa00fb00fc00fd"
-    };
 
     private static final String[] BODY_PART_FACES = {
         "01bc01bd01be01bf01c001c101c201c301c401c501c601c701c801c901ca01cb01cc01cd01ce01cf01d001d101d201d301d401d5",
@@ -239,7 +222,7 @@ final class MarioModel {
         torso.addChild(torsoMesh);
         Mesh headMesh = partMesh(vb, decodeFaceList(BODY_PART_FACES[7]), 46, appearance);
         headMesh.setTranslation(0.0015f, -0.7295f, 0.036f);
-        chest.addChild(headMesh);
+        head.addChild(headMesh);
         Mesh capMesh = partMesh(vb, 1548, 190, appearance);
         capMesh.setTranslation(0.0015f, -0.7295f, 0.036f);
         head.addChild(capMesh);
