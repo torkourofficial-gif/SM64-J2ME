@@ -426,17 +426,20 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             } else if (!grounded) {
                 animation = verticalSpeed > 0.015f
                         ? MarioModel.ANIM_JUMP : MarioModel.ANIM_FALL;
-            } else if (hasInput && mustTurnFirst) {
+            } else if (!hasInput) {
+                // Switch to the original idle immediately when the player
+                // releases the controls. Momentum may still decay for a few
+                // frames, but it must not leave the run cycle frozen on screen.
+                animation = MarioModel.ANIM_IDLE;
+            } else if (mustTurnFirst) {
                 animation = yawDifference >= 0.0f
                         ? MarioModel.ANIM_TURN_LEFT : MarioModel.ANIM_TURN_RIGHT;
-            } else if (Math.abs(forwardVel) > 1.0f) {
-                if (reverse || forwardVel < 0.0f) {
-                    animation = MarioModel.ANIM_BACKWARD;
-                } else if (forwardVel > 27.0f) {
-                    animation = MarioModel.ANIM_RUN;
-                } else {
-                    animation = MarioModel.ANIM_WALK;
-                }
+            } else if (reverse || forwardVel < 0.0f) {
+                animation = MarioModel.ANIM_BACKWARD;
+            } else if (forwardVel > 27.0f) {
+                animation = MarioModel.ANIM_RUN;
+            } else {
+                animation = MarioModel.ANIM_WALK;
             }
 
             // Each action advances through the original SM64 frame table.
