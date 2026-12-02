@@ -20,8 +20,8 @@ The game loop and scene live in `src/sm64/SM64MIDlet.java`; the compact mesh, sk
 | --- | --- |
 | 8 / Up | Move backward |
 | 2 / Down | Move forward |
-| 4 / Left | Move left |
-| 6 / Right | Move right |
+| 4 | Move right |
+| 6 | Move left |
 | 5 / Fire / Space | Jump |
 
 ## Resources
