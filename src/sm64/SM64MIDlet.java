@@ -135,7 +135,6 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             material.setColor(Material.DIFFUSE, 0xFFFFFFFF);
             material.setColor(Material.EMISSIVE, 0x00000000);
             material.setShininess(12.0f);
-            material.setLightingEnable(true);
             marioAppearance.setMaterial(material);
             PolygonMode marioPolygons = new PolygonMode();
             marioPolygons.setCulling(PolygonMode.CULL_NONE);
@@ -164,7 +163,6 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             Material m = new Material();
             m.setColor(Material.AMBIENT, 0xFFFFFFFF);
             m.setColor(Material.DIFFUSE, 0xFF70A84B);
-            m.setLightingEnable(false);
             a.setMaterial(m);
             PolygonMode pm = new PolygonMode();
             pm.setCulling(PolygonMode.CULL_NONE);
