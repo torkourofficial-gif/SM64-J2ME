@@ -57,21 +57,28 @@ final class MarioAnimationData {
         int p = joint * 3;
 
         /*
-         * The arm meshes are built out sideways from the shoulder pivots:
-         * left arm extends toward -X and right arm toward +X. Their useful
-         * swing plane is therefore Z, not X. The previous mapping twisted
-         * the upper arms along their length, making the movement look tiny.
+         * Both upper arms extend sideways from the shoulders (left toward -X,
+         * right toward +X). A rotation around Y moves them through the
+         * forward/back plane. Rotating around Z instead lifts them sideways,
+         * which caused the previous "arms raised in panic" appearance.
          *
-         * Move the former X channel onto Z for the complete arm chain.
-         * Elbows are mirrored because their local bend direction is opposite.
-         * Keep the former Z channel as a small axial shoulder/wrist roll.
+         * Shoulders: former X channel becomes Y swing. Preserve the small
+         * shoulder twist and roll in X/Z. Because the arm vectors point in
+         * opposite X directions, the same Y rotation naturally sends one
+         * hand forward while the other goes backward.
+         *
+         * Elbows bend around Z, with mirrored signs for the two sides.
          */
-        if (joint == 3 || joint == 4 || joint == 5
-                || joint == 6 || joint == 7 || joint == 8) {
+        if (joint == 3 || joint == 6) {
             float swing = rx;
-            if (joint == 7 || joint == 8) swing = -swing;
-            rx = rz;
-            rz = swing;
+            rx = ry;
+            ry = swing;
+        } else if (joint == 4 || joint == 7) {
+            float bend = rx;
+            if (joint == 7) bend = -bend;
+            rx = ry;
+            ry = 0.0f;
+            rz += bend;
         }
 
         out[p] = (short)(rx * TO_TURN);
