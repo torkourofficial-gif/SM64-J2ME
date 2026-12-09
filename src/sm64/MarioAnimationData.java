@@ -114,9 +114,9 @@ final class MarioAnimationData {
             boolean running = action == MarioModel.ANIM_RUN;
             boolean backward = action == MarioModel.ANIM_BACKWARD;
 
-            float stride = running ? 39.0f : 27.0f;
-            float knee = running ? 48.0f : 31.0f;
-            float armSwing = running ? 39.0f : 27.0f;
+            float stride = running ? 49.0f : 34.0f;
+            float knee = running ? 64.0f : 43.0f;
+            float armSwing = running ? 43.0f : 31.0f;
             float bounce = running ? 0.050f : 0.025f;
             float legA = s * stride;
             float legB = -legA;
@@ -156,7 +156,11 @@ final class MarioAnimationData {
                     0.0f, 0.0f);
             put(out, 5, -recoveryA * (running ? 8.0f : 4.0f), 0.0f, 0.0f);
 
-            put(out, 6, legA * armSwing / stride,
+            // Same local shoulder rotation on both sides: since the arm
+            // pivots extend in opposite X directions, this swings one arm
+            // forward while the other goes backward. Half a cycle later
+            // the direction naturally reverses.
+            put(out, 6, -legA * armSwing / stride,
                     s * (running ? 4.0f : 2.5f),
                     bodyRoll + c * (running ? 4.0f : 2.5f));
             put(out, 7, (running ? 24.0f : 13.0f)
@@ -167,10 +171,10 @@ final class MarioAnimationData {
             // Knees bend on recovery; feet compensate to keep the stride alive.
             put(out, 9, legA, 0.0f, 0.0f);
             put(out, 10, recoveryA * knee, 0.0f, 0.0f);
-            put(out, 11, -recoveryA * (running ? 31.0f : 17.0f), 0.0f, 0.0f);
+            put(out, 11, -recoveryA * (running ? 39.0f : 23.0f), 0.0f, 0.0f);
             put(out, 12, legB, 0.0f, 0.0f);
             put(out, 13, recoveryB * knee, 0.0f, 0.0f);
-            put(out, 14, -recoveryB * (running ? 31.0f : 17.0f), 0.0f, 0.0f);
+            put(out, 14, -recoveryB * (running ? 39.0f : 23.0f), 0.0f, 0.0f);
             return;
         }
 
@@ -278,12 +282,14 @@ final class MarioAnimationData {
         put(out, 1, -1.8f + breath * 2.0f,
                 weight * 1.4f, breath * 1.0f);
         put(out, 2, -breath * 1.1f, glance * 3.0f, -weight * 1.0f);
-        put(out, 3, -7.0f + breath * 2.0f, 0.0f, -3.0f - weight * 1.5f);
-        put(out, 4, 9.0f + breath * 1.5f, 0.0f, 0.0f);
-        put(out, 5, -1.5f + breath * 1.0f, 0.0f, 0.0f);
-        put(out, 6, -7.0f + breath * 2.0f, 0.0f, 3.0f + weight * 1.5f);
-        put(out, 7, 9.0f + breath * 1.5f, 0.0f, 0.0f);
-        put(out, 8, -1.5f + breath * 1.0f, 0.0f, 0.0f);
+        // Relaxed idle: arms hang naturally beside the torso instead of
+        // being held forward. Only a subtle shoulder roll follows breathing.
+        put(out, 3, 0.0f, 0.0f, -1.5f - weight * 0.8f);
+        put(out, 4, 5.0f + breath * 1.0f, 0.0f, 0.0f);
+        put(out, 5, -1.0f, 0.0f, 0.0f);
+        put(out, 6, 0.0f, 0.0f, 1.5f + weight * 0.8f);
+        put(out, 7, 5.0f + breath * 1.0f, 0.0f, 0.0f);
+        put(out, 8, -1.0f, 0.0f, 0.0f);
         put(out, 9, -1.5f + weight * 0.8f, 0.0f, 0.0f);
         put(out, 12, -1.5f - weight * 0.8f, 0.0f, 0.0f);
     }
