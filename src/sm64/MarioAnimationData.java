@@ -17,7 +17,7 @@ final class MarioAnimationData {
     static final int RUN_FRAMES = 20;
     static final int JUMP_FRAMES = 12;
     static final int LAND_FRAMES = 8;
-    static final int FALL_FRAMES = 1;
+    static final int FALL_FRAMES = 16;
     static final int TURN_LEFT_FRAMES = 24;
     static final int TURN_RIGHT_FRAMES = 24;
 
@@ -171,16 +171,17 @@ final class MarioAnimationData {
         }
 
         if (action == MarioModel.ANIM_FALL) {
-            put(out, 1, -8.0f, 0.0f, 0.0f);
-            put(out, 2, 4.0f, 0.0f, 0.0f);
-            put(out, 3, -48.0f, 0.0f, -22.0f);
-            put(out, 4, 12.0f, 0.0f, 0.0f);
-            put(out, 6, -48.0f, 0.0f, 22.0f);
-            put(out, 7, 12.0f, 0.0f, 0.0f);
-            put(out, 9, -18.0f, 0.0f, 0.0f);
-            put(out, 10, 24.0f, 0.0f, 0.0f);
-            put(out, 12, -18.0f, 0.0f, 0.0f);
-            put(out, 13, 24.0f, 0.0f, 0.0f);
+            float drift = wave(phase);
+            put(out, 1, -8.0f + drift * 2.0f, 0.0f, drift * 1.5f);
+            put(out, 2, 4.0f - drift, 0.0f, 0.0f);
+            put(out, 3, -48.0f + drift * 5.0f, 0.0f, -22.0f);
+            put(out, 4, 12.0f + Math.max(0.0f, drift) * 5.0f, 0.0f, 0.0f);
+            put(out, 6, -48.0f - drift * 5.0f, 0.0f, 22.0f);
+            put(out, 7, 12.0f + Math.max(0.0f, -drift) * 5.0f, 0.0f, 0.0f);
+            put(out, 9, -18.0f + drift * 4.0f, 0.0f, 0.0f);
+            put(out, 10, 24.0f + Math.max(0.0f, drift) * 5.0f, 0.0f, 0.0f);
+            put(out, 12, -18.0f - drift * 4.0f, 0.0f, 0.0f);
+            put(out, 13, 24.0f + Math.max(0.0f, -drift) * 5.0f, 0.0f, 0.0f);
             return;
         }
 
