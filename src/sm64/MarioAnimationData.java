@@ -286,10 +286,10 @@ final class MarioAnimationData {
         // being held forward. Only a subtle shoulder roll follows breathing.
         // Rest pose: rotate the horizontal T-pose arms down beside the body.
         // Opposite Z signs compensate for the mirrored left/right arm direction.
-        put(out, 3, 0.0f, 0.0f, 90.0f);
+        put(out, 3, 0.0f, 0.0f, -90.0f);
         put(out, 4, 5.0f + breath * 1.0f, 0.0f, 0.0f);
         put(out, 5, -1.0f, 0.0f, 0.0f);
-        put(out, 6, 0.0f, 0.0f, -90.0f);
+        put(out, 6, 0.0f, 0.0f, 90.0f);
         put(out, 7, 5.0f + breath * 1.0f, 0.0f, 0.0f);
         put(out, 8, -1.0f, 0.0f, 0.0f);
         put(out, 9, -1.5f + weight * 0.8f, 0.0f, 0.0f);
