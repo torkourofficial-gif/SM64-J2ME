@@ -55,6 +55,25 @@ final class MarioAnimationData {
     private static void put(short[] out, int joint,
                             float rx, float ry, float rz) {
         int p = joint * 3;
+
+        /*
+         * The arm meshes are built out sideways from the shoulder pivots:
+         * left arm extends toward -X and right arm toward +X. Their useful
+         * swing plane is therefore Z, not X. The previous mapping twisted
+         * the upper arms along their length, making the movement look tiny.
+         *
+         * Move the former X channel onto Z for the complete arm chain.
+         * Elbows are mirrored because their local bend direction is opposite.
+         * Keep the former Z channel as a small axial shoulder/wrist roll.
+         */
+        if (joint == 3 || joint == 4 || joint == 5
+                || joint == 6 || joint == 7 || joint == 8) {
+            float swing = rx;
+            if (joint == 7 || joint == 8) swing = -swing;
+            rx = rz;
+            rz = swing;
+        }
+
         out[p] = (short)(rx * TO_TURN);
         out[p + 1] = (short)(ry * TO_TURN);
         out[p + 2] = (short)(rz * TO_TURN);
