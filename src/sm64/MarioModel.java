@@ -146,7 +146,8 @@ final class MarioModel {
 
             int frame = (int)frameValue;
             if (action == ANIM_WALK || action == ANIM_RUN
-                    || action == ANIM_BACKWARD) {
+                    || action == ANIM_BACKWARD || action == ANIM_FALL
+                    || action == ANIM_TURN_LEFT || action == ANIM_TURN_RIGHT) {
                 frame %= bakedFrameCount;
                 if (frame < 0) frame += bakedFrameCount;
             } else {
