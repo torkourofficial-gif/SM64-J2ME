@@ -190,22 +190,24 @@ final class MarioAnimationData {
                     0.0f, -2.0f * tuck);
             put(out, 2, -5.0f * crouch + 4.0f * tuck, 0.0f, 0.0f);
 
-            // Arms lift and open rather than staying beside the torso.
+            // El brazo derecho se eleva con una rotación local de -90 grados.
+            // El izquierdo acompaña el salto con una apertura más moderada.
             put(out, 3, -22.0f - 30.0f * tuck + 8.0f * open,
                     0.0f, -18.0f - 12.0f * tuck);
             put(out, 4, 18.0f + 24.0f * tuck, 0.0f, 0.0f);
             put(out, 5, -8.0f * tuck, 0.0f, 0.0f);
             put(out, 6, -22.0f - 30.0f * tuck + 8.0f * open,
-                    0.0f, 18.0f + 12.0f * tuck);
+                    0.0f, -90.0f);
             put(out, 7, 18.0f + 24.0f * tuck, 0.0f, 0.0f);
             put(out, 8, -8.0f * tuck, 0.0f, 0.0f);
 
-            put(out, 9, -14.0f - 37.0f * tuck, 0.0f, 0.0f);
-            put(out, 10, 14.0f + 46.0f * tuck, 0.0f, 0.0f);
-            put(out, 11, -10.0f - 20.0f * tuck, 0.0f, 0.0f);
-            put(out, 12, -14.0f - 37.0f * tuck, 0.0f, 0.0f);
-            put(out, 13, 14.0f + 46.0f * tuck, 0.0f, 0.0f);
-            put(out, 14, -10.0f - 20.0f * tuck, 0.0f, 0.0f);
+            // La pierna derecha se recoge: muslo elevado y rodilla flexionada.
+            put(out, 9, -14.0f - 22.0f * tuck, 0.0f, 0.0f);
+            put(out, 10, 14.0f + 28.0f * tuck, 0.0f, 0.0f);
+            put(out, 11, -10.0f - 12.0f * tuck, 0.0f, 0.0f);
+            put(out, 12, -14.0f - 52.0f * tuck, 0.0f, 0.0f);
+            put(out, 13, 14.0f + 72.0f * tuck, 0.0f, 0.0f);
+            put(out, 14, -10.0f - 28.0f * tuck, 0.0f, 0.0f);
             return;
         }
 
