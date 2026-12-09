@@ -123,14 +123,14 @@ final class MarioAnimationData {
 
             float recoveryA = max0(-s);
             float recoveryB = max0(s);
-            float torsoLean = running ? -7.0f : -3.0f;
-            float bodyTwist = running ? 7.0f : 4.5f;
-            float bodyRoll = running ? 5.0f : 3.0f;
+            float torsoLean = running ? -10.0f : -5.0f;
+            float bodyTwist = running ? 11.0f : 7.0f;
+            float bodyRoll = running ? 7.0f : 4.5f;
 
             // Pelvis: vertical bounce, counter-rotation and side-to-side weight.
             put(out, 0, c * bounce * 105.0f,
-                    s * (running ? 5.0f : 3.0f),
-                    c * (running ? 3.0f : 1.8f));
+                    s * (running ? 7.0f : 4.5f),
+                    c * (running ? 4.5f : 2.8f));
 
             // Chest and head visibly follow the stride, but counter the hips.
             put(out, 1, torsoLean + Math.abs(s) * (running ? -2.0f : -1.0f),
