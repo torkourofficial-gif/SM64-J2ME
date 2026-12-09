@@ -1,15 +1,9 @@
 package sm64;
 
 /**
- * Animation clips authored for this project's 15-joint Mario rig.
- *
- * The old source animation channels belonged to a different hierarchy and
- * were being applied directly to this model. These poses are generated for
- * the local pivots in MarioModel.createRig(): butt, torso, neck, both arm
- * chains, and both leg chains.
- *
- * Values returned by sample() are signed 16-bit turns where 65536 = 360 deg.
- * All calculations are bounded and allocation-free for CLDC/J2ME.
+ * Procedural animation clips authored for this project's 15-joint Mario rig.
+ * The channels are local XYZ rotations in SM64-style turn units.
+ * All samples are allocation-free and compatible with CLDC/J2ME.
  */
 final class MarioAnimationData {
     static final int IDLE_FRAMES = 30;
@@ -21,8 +15,9 @@ final class MarioAnimationData {
     static final int TURN_LEFT_FRAMES = 8;
     static final int TURN_RIGHT_FRAMES = 8;
 
-    private static final float RAD = 0.0174532925f;
     private static final float TO_TURN = 182.04445f;
+    private static final float PI2 = 6.2831853f;
+    private static final float PI = 3.1415926f;
 
     static int frameCount(int action) {
         switch (action) {
@@ -53,6 +48,10 @@ final class MarioAnimationData {
         return value * value * (3.0f - 2.0f * value);
     }
 
+    private static float max0(float value) {
+        return value > 0.0f ? value : 0.0f;
+    }
+
     private static void put(short[] out, int joint,
                             float rx, float ry, float rz) {
         int p = joint * 3;
@@ -67,16 +66,19 @@ final class MarioAnimationData {
         int count = frameCount(action);
         if (count < 1) count = 1;
         if (frame < 0) frame = 0;
-        if (action == MarioModel.ANIM_WALK
+
+        if (action == MarioModel.ANIM_IDLE
+                || action == MarioModel.ANIM_WALK
+                || action == MarioModel.ANIM_BACKWARD
                 || action == MarioModel.ANIM_RUN
-                || action == MarioModel.ANIM_BACKWARD) {
+                || action == MarioModel.ANIM_FALL) {
             frame %= count;
         } else if (frame >= count) {
             frame = count - 1;
         }
 
         float t = (float)frame / (float)count;
-        float phase = t * 6.2831853f;
+        float phase = t * PI2;
         float s = wave(phase);
         float c = wave(phase + 1.5707963f);
 
@@ -85,103 +87,140 @@ final class MarioAnimationData {
                 || action == MarioModel.ANIM_RUN) {
             boolean running = action == MarioModel.ANIM_RUN;
             boolean backward = action == MarioModel.ANIM_BACKWARD;
-            float stride = running ? 38.0f : 25.0f;
-            float knee = running ? 43.0f : 27.0f;
-            float armSwing = running ? 31.0f : 20.0f;
-            float bounce = running ? 0.045f : 0.018f;
+
+            float stride = running ? 39.0f : 27.0f;
+            float knee = running ? 48.0f : 31.0f;
+            float armSwing = running ? 39.0f : 27.0f;
+            float bounce = running ? 0.050f : 0.025f;
             float legA = s * stride;
             float legB = -legA;
 
             if (backward) {
                 legA = -legA * 0.72f;
                 legB = -legB * 0.72f;
-                armSwing *= 0.55f;
+                armSwing *= 0.62f;
                 knee *= 0.72f;
             }
 
-            // Pelvis and torso counter-rotate slightly to keep the gait alive.
-            put(out, 0, c * bounce * 95.0f, s * 2.0f, 0.0f);
-            put(out, 1, Math.abs(s) * (running ? -5.0f : -2.0f),
-                    -s * (running ? 5.0f : 3.0f), c * 2.0f);
-            put(out, 2, -Math.abs(s) * 2.0f, s * 1.5f, 0.0f);
+            float recoveryA = max0(-s);
+            float recoveryB = max0(s);
+            float torsoLean = running ? -7.0f : -3.0f;
+            float bodyTwist = running ? 7.0f : 4.5f;
+            float bodyRoll = running ? 5.0f : 3.0f;
 
-            // Arm order: left upper/forearm/hand, right upper/forearm/hand.
-            put(out, 3, -legA * armSwing / stride, 0.0f, c * 2.0f);
-            put(out, 4, running ? 18.0f + Math.max(0.0f, -s) * 20.0f
-                                : 8.0f + Math.max(0.0f, -s) * 12.0f,
-                    0.0f, 0.0f);
-            put(out, 5, 0.0f, 0.0f, 0.0f);
-            put(out, 6, legA * armSwing / stride, 0.0f, -c * 2.0f);
-            put(out, 7, running ? 18.0f + Math.max(0.0f, s) * 20.0f
-                                : 8.0f + Math.max(0.0f, s) * 12.0f,
-                    0.0f, 0.0f);
-            put(out, 8, 0.0f, 0.0f, 0.0f);
+            // Pelvis: vertical bounce, counter-rotation and side-to-side weight.
+            put(out, 0, c * bounce * 105.0f,
+                    s * (running ? 5.0f : 3.0f),
+                    c * (running ? 3.0f : 1.8f));
 
-            // Left and right leg chains. Knees bend on the recovery swing.
+            // Chest and head visibly follow the stride, but counter the hips.
+            put(out, 1, torsoLean + Math.abs(s) * (running ? -2.0f : -1.0f),
+                    -s * bodyTwist, c * bodyRoll);
+            put(out, 2, 2.0f - torsoLean * 0.18f,
+                    s * (running ? -3.5f : -2.0f),
+                    -c * (running ? 2.5f : 1.5f));
+
+            // Shoulder swing opposes the legs. Z adds a small natural shoulder
+            // roll so the arms do not look like two rigid pendulums.
+            put(out, 3, -legA * armSwing / stride,
+                    -s * (running ? 4.0f : 2.5f),
+                    -bodyRoll - c * (running ? 4.0f : 2.5f));
+            put(out, 4, (running ? 24.0f : 13.0f)
+                    + recoveryA * (running ? 24.0f : 14.0f),
+                    0.0f, 0.0f);
+            put(out, 5, -recoveryA * (running ? 8.0f : 4.0f), 0.0f, 0.0f);
+
+            put(out, 6, legA * armSwing / stride,
+                    s * (running ? 4.0f : 2.5f),
+                    bodyRoll + c * (running ? 4.0f : 2.5f));
+            put(out, 7, (running ? 24.0f : 13.0f)
+                    + recoveryB * (running ? 24.0f : 14.0f),
+                    0.0f, 0.0f);
+            put(out, 8, -recoveryB * (running ? 8.0f : 4.0f), 0.0f, 0.0f);
+
+            // Knees bend on recovery; feet compensate to keep the stride alive.
             put(out, 9, legA, 0.0f, 0.0f);
-            put(out, 10, Math.max(0.0f, -s) * knee, 0.0f, 0.0f);
-            put(out, 11, -Math.max(0.0f, -s) * (running ? 28.0f : 13.0f),
-                    0.0f, 0.0f);
+            put(out, 10, recoveryA * knee, 0.0f, 0.0f);
+            put(out, 11, -recoveryA * (running ? 31.0f : 17.0f), 0.0f, 0.0f);
             put(out, 12, legB, 0.0f, 0.0f);
-            put(out, 13, Math.max(0.0f, s) * knee, 0.0f, 0.0f);
-            put(out, 14, -Math.max(0.0f, s) * (running ? 28.0f : 13.0f),
-                    0.0f, 0.0f);
+            put(out, 13, recoveryB * knee, 0.0f, 0.0f);
+            put(out, 14, -recoveryB * (running ? 31.0f : 17.0f), 0.0f, 0.0f);
             return;
         }
 
         if (action == MarioModel.ANIM_JUMP) {
-            // Anticipation -> tucked ascent -> open airborne pose.
+            // Anticipation, take-off, tucked ascent and a more open apex pose.
             float u = (float)frame / (float)(JUMP_FRAMES - 1);
             float crouch = 1.0f - smooth(u * 3.0f);
-            float tuck = smooth((u - 0.12f) / 0.55f);
-            float open = smooth((u - 0.62f) / 0.38f);
-            put(out, 0, -9.0f * crouch + 4.0f * tuck, 0.0f, 0.0f);
-            put(out, 1, 5.0f * crouch - 7.0f * tuck, 0.0f, 0.0f);
-            put(out, 2, -4.0f * crouch + 3.0f * tuck, 0.0f, 0.0f);
-            put(out, 3, -18.0f - 35.0f * tuck + 10.0f * open, 0.0f, -8.0f);
-            put(out, 4, 15.0f + 22.0f * tuck, 0.0f, 0.0f);
-            put(out, 6, -18.0f - 35.0f * tuck + 10.0f * open, 0.0f, 8.0f);
-            put(out, 7, 15.0f + 22.0f * tuck, 0.0f, 0.0f);
-            put(out, 9, -12.0f - 38.0f * tuck, 0.0f, 0.0f);
-            put(out, 10, 12.0f + 45.0f * tuck, 0.0f, 0.0f);
-            put(out, 11, -8.0f - 18.0f * tuck, 0.0f, 0.0f);
-            put(out, 12, -12.0f - 38.0f * tuck, 0.0f, 0.0f);
-            put(out, 13, 12.0f + 45.0f * tuck, 0.0f, 0.0f);
-            put(out, 14, -8.0f - 18.0f * tuck, 0.0f, 0.0f);
+            float tuck = smooth((u - 0.10f) / 0.48f);
+            float open = smooth((u - 0.58f) / 0.42f);
+
+            put(out, 0, -11.0f * crouch + 4.0f * tuck, 0.0f, 0.0f);
+            put(out, 1, 7.0f * crouch - 10.0f * tuck,
+                    0.0f, -2.0f * tuck);
+            put(out, 2, -5.0f * crouch + 4.0f * tuck, 0.0f, 0.0f);
+
+            // Arms lift and open rather than staying beside the torso.
+            put(out, 3, -22.0f - 30.0f * tuck + 8.0f * open,
+                    0.0f, -18.0f - 12.0f * tuck);
+            put(out, 4, 18.0f + 24.0f * tuck, 0.0f, 0.0f);
+            put(out, 5, -8.0f * tuck, 0.0f, 0.0f);
+            put(out, 6, -22.0f - 30.0f * tuck + 8.0f * open,
+                    0.0f, 18.0f + 12.0f * tuck);
+            put(out, 7, 18.0f + 24.0f * tuck, 0.0f, 0.0f);
+            put(out, 8, -8.0f * tuck, 0.0f, 0.0f);
+
+            put(out, 9, -14.0f - 37.0f * tuck, 0.0f, 0.0f);
+            put(out, 10, 14.0f + 46.0f * tuck, 0.0f, 0.0f);
+            put(out, 11, -10.0f - 20.0f * tuck, 0.0f, 0.0f);
+            put(out, 12, -14.0f - 37.0f * tuck, 0.0f, 0.0f);
+            put(out, 13, 14.0f + 46.0f * tuck, 0.0f, 0.0f);
+            put(out, 14, -10.0f - 20.0f * tuck, 0.0f, 0.0f);
             return;
         }
 
         if (action == MarioModel.ANIM_LAND) {
             float u = (float)frame / (float)(LAND_FRAMES - 1);
-            float crouch = 1.0f - smooth(u);
-            put(out, 0, -16.0f * crouch, 0.0f, 0.0f);
-            put(out, 1, 11.0f * crouch, 0.0f, 0.0f);
-            put(out, 2, -5.0f * crouch, 0.0f, 0.0f);
-            put(out, 3, -24.0f * crouch, 0.0f, -9.0f);
-            put(out, 4, 18.0f * crouch, 0.0f, 0.0f);
-            put(out, 6, -24.0f * crouch, 0.0f, 9.0f);
-            put(out, 7, 18.0f * crouch, 0.0f, 0.0f);
-            put(out, 9, 27.0f * crouch, 0.0f, 0.0f);
-            put(out, 10, 38.0f * crouch, 0.0f, 0.0f);
-            put(out, 11, -15.0f * crouch, 0.0f, 0.0f);
-            put(out, 12, 27.0f * crouch, 0.0f, 0.0f);
-            put(out, 13, 38.0f * crouch, 0.0f, 0.0f);
-            put(out, 14, -15.0f * crouch, 0.0f, 0.0f);
+            float impact = 1.0f - smooth(u);
+            float rebound = wave(u * PI) * (1.0f - u);
+
+            put(out, 0, -17.0f * impact + rebound * 2.0f, 0.0f, 0.0f);
+            put(out, 1, 13.0f * impact - rebound * 2.0f,
+                    0.0f, -3.0f * impact);
+            put(out, 2, -6.0f * impact, 0.0f, 0.0f);
+            put(out, 3, -27.0f * impact + rebound * 4.0f,
+                    0.0f, -13.0f * impact);
+            put(out, 4, 20.0f * impact, 0.0f, 0.0f);
+            put(out, 6, -27.0f * impact + rebound * 4.0f,
+                    0.0f, 13.0f * impact);
+            put(out, 7, 20.0f * impact, 0.0f, 0.0f);
+            put(out, 9, 29.0f * impact, 0.0f, 0.0f);
+            put(out, 10, 41.0f * impact, 0.0f, 0.0f);
+            put(out, 11, -18.0f * impact, 0.0f, 0.0f);
+            put(out, 12, 29.0f * impact, 0.0f, 0.0f);
+            put(out, 13, 41.0f * impact, 0.0f, 0.0f);
+            put(out, 14, -18.0f * impact, 0.0f, 0.0f);
             return;
         }
 
         if (action == MarioModel.ANIM_FALL) {
             float drift = wave(phase);
-            put(out, 1, -8.0f + drift * 2.0f, 0.0f, drift * 1.5f);
-            put(out, 2, 4.0f - drift, 0.0f, 0.0f);
-            put(out, 3, -48.0f + drift * 5.0f, 0.0f, -22.0f);
-            put(out, 4, 12.0f + Math.max(0.0f, drift) * 5.0f, 0.0f, 0.0f);
-            put(out, 6, -48.0f - drift * 5.0f, 0.0f, 22.0f);
-            put(out, 7, 12.0f + Math.max(0.0f, -drift) * 5.0f, 0.0f, 0.0f);
-            put(out, 9, -18.0f + drift * 4.0f, 0.0f, 0.0f);
-            put(out, 10, 24.0f + Math.max(0.0f, drift) * 5.0f, 0.0f, 0.0f);
-            put(out, 12, -18.0f - drift * 4.0f, 0.0f, 0.0f);
-            put(out, 13, 24.0f + Math.max(0.0f, -drift) * 5.0f, 0.0f, 0.0f);
+            float sway = wave(phase * 0.5f + 0.4f);
+
+            put(out, 0, -4.0f + drift * 2.0f, sway * 4.0f, drift * 3.0f);
+            put(out, 1, -11.0f + drift * 3.0f,
+                    sway * 5.0f, drift * 4.0f);
+            put(out, 2, 5.0f - drift * 2.0f, -sway * 3.0f, 0.0f);
+            put(out, 3, -43.0f + drift * 7.0f, 0.0f, -30.0f + sway * 5.0f);
+            put(out, 4, 15.0f + max0(drift) * 9.0f, 0.0f, 0.0f);
+            put(out, 5, -5.0f, 0.0f, 0.0f);
+            put(out, 6, -43.0f - drift * 7.0f, 0.0f, 30.0f - sway * 5.0f);
+            put(out, 7, 15.0f + max0(-drift) * 9.0f, 0.0f, 0.0f);
+            put(out, 8, -5.0f, 0.0f, 0.0f);
+            put(out, 9, -19.0f + drift * 5.0f, 0.0f, 0.0f);
+            put(out, 10, 26.0f + max0(drift) * 8.0f, 0.0f, 0.0f);
+            put(out, 12, -19.0f - drift * 5.0f, 0.0f, 0.0f);
+            put(out, 13, 26.0f + max0(-drift) * 8.0f, 0.0f, 0.0f);
             return;
         }
 
@@ -189,29 +228,38 @@ final class MarioAnimationData {
                 || action == MarioModel.ANIM_TURN_RIGHT) {
             float direction = action == MarioModel.ANIM_TURN_LEFT ? 1.0f : -1.0f;
             float u = (float)frame / (float)(TURN_LEFT_FRAMES - 1);
-            float turn = wave(u * 3.1415926f);
-            put(out, 0, 0.0f, direction * turn * 5.0f, 0.0f);
-            put(out, 1, 0.0f, direction * turn * 17.0f, 0.0f);
-            put(out, 2, 0.0f, -direction * turn * 12.0f, 0.0f);
-            put(out, 3, -8.0f - turn * 7.0f, 0.0f, -direction * 5.0f);
-            put(out, 6, -8.0f - turn * 7.0f, 0.0f, direction * 5.0f);
-            put(out, 9, -turn * 4.0f, 0.0f, 0.0f);
-            put(out, 12, turn * 4.0f, 0.0f, 0.0f);
+            float turn = wave(u * PI);
+
+            put(out, 0, 0.0f, direction * turn * 7.0f, 0.0f);
+            put(out, 1, 0.0f, direction * turn * 22.0f, direction * turn * 4.0f);
+            put(out, 2, 0.0f, -direction * turn * 15.0f, 0.0f);
+            put(out, 3, -10.0f - turn * 9.0f, 0.0f, -direction * (7.0f + turn * 5.0f));
+            put(out, 4, 12.0f + turn * 8.0f, 0.0f, 0.0f);
+            put(out, 6, -10.0f - turn * 9.0f, 0.0f, direction * (7.0f + turn * 5.0f));
+            put(out, 7, 12.0f + turn * 8.0f, 0.0f, 0.0f);
+            put(out, 9, -turn * 7.0f, 0.0f, 0.0f);
+            put(out, 12, turn * 7.0f, 0.0f, 0.0f);
             return;
         }
 
-        // Idle: subtle breathing, a small head glance, and relaxed hands.
+        // Idle loops continuously: breathing travels from the waist through
+        // the chest and shoulders, with a tiny head adjustment and hand relax.
         float breath = wave(phase);
         float glance = wave(phase * 0.5f + 0.8f);
-        put(out, 0, breath * 0.8f, 0.0f, 0.0f);
-        put(out, 1, -1.2f + breath * 1.2f, 0.0f, breath * 0.5f);
-        put(out, 2, -breath * 0.7f, glance * 2.0f, 0.0f);
-        put(out, 3, -5.0f + breath * 1.2f, 0.0f, -2.0f);
-        put(out, 4, 7.0f + breath * 1.0f, 0.0f, 0.0f);
-        put(out, 6, -5.0f + breath * 1.2f, 0.0f, 2.0f);
-        put(out, 7, 7.0f + breath * 1.0f, 0.0f, 0.0f);
-        put(out, 9, -1.0f, 0.0f, 0.0f);
-        put(out, 12, -1.0f, 0.0f, 0.0f);
+        float weight = wave(phase * 0.5f);
+
+        put(out, 0, breath * 1.2f, weight * 1.0f, weight * 0.8f);
+        put(out, 1, -1.8f + breath * 2.0f,
+                weight * 1.4f, breath * 1.0f);
+        put(out, 2, -breath * 1.1f, glance * 3.0f, -weight * 1.0f);
+        put(out, 3, -7.0f + breath * 2.0f, 0.0f, -3.0f - weight * 1.5f);
+        put(out, 4, 9.0f + breath * 1.5f, 0.0f, 0.0f);
+        put(out, 5, -1.5f + breath * 1.0f, 0.0f, 0.0f);
+        put(out, 6, -7.0f + breath * 2.0f, 0.0f, 3.0f + weight * 1.5f);
+        put(out, 7, 9.0f + breath * 1.5f, 0.0f, 0.0f);
+        put(out, 8, -1.5f + breath * 1.0f, 0.0f, 0.0f);
+        put(out, 9, -1.5f + weight * 0.8f, 0.0f, 0.0f);
+        put(out, 12, -1.5f - weight * 0.8f, 0.0f, 0.0f);
     }
 
     private MarioAnimationData() {}
