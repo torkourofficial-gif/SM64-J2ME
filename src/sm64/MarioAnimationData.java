@@ -18,8 +18,8 @@ final class MarioAnimationData {
     static final int JUMP_FRAMES = 12;
     static final int LAND_FRAMES = 8;
     static final int FALL_FRAMES = 16;
-    static final int TURN_LEFT_FRAMES = 24;
-    static final int TURN_RIGHT_FRAMES = 24;
+    static final int TURN_LEFT_FRAMES = 8;
+    static final int TURN_RIGHT_FRAMES = 8;
 
     private static final float RAD = 0.0174532925f;
     private static final float TO_TURN = 182.04445f;
