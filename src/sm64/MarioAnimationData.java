@@ -284,10 +284,12 @@ final class MarioAnimationData {
         put(out, 2, -breath * 1.1f, glance * 3.0f, -weight * 1.0f);
         // Relaxed idle: arms hang naturally beside the torso instead of
         // being held forward. Only a subtle shoulder roll follows breathing.
-        put(out, 3, 0.0f, 0.0f, -1.5f - weight * 0.8f);
+        // Rest pose: rotate the horizontal T-pose arms down beside the body.
+        // Opposite Z signs compensate for the mirrored left/right arm direction.
+        put(out, 3, 0.0f, 0.0f, 90.0f);
         put(out, 4, 5.0f + breath * 1.0f, 0.0f, 0.0f);
         put(out, 5, -1.0f, 0.0f, 0.0f);
-        put(out, 6, 0.0f, 0.0f, 1.5f + weight * 0.8f);
+        put(out, 6, 0.0f, 0.0f, -90.0f);
         put(out, 7, 5.0f + breath * 1.0f, 0.0f, 0.0f);
         put(out, 8, -1.0f, 0.0f, 0.0f);
         put(out, 9, -1.5f + weight * 0.8f, 0.0f, 0.0f);
