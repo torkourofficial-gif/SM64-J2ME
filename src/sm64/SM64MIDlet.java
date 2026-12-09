@@ -423,7 +423,7 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
                     y = 0.0f;
                     verticalSpeed = 0.0f;
                     grounded = true;
-                    landingTicks = 24;
+                    landingTicks = MarioAnimationData.LAND_FRAMES;
                 }
             }
 
@@ -595,6 +595,23 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
                     innerX, panelY + 116, Graphics.TOP | Graphics.LEFT);
         }
 
+        private String bit(boolean value) {
+            return value ? "1" : "0";
+        }
+
+        private String animationName(int action) {
+            if (action == MarioModel.ANIM_IDLE) return "IDLE";
+            if (action == MarioModel.ANIM_WALK) return "WALK";
+            if (action == MarioModel.ANIM_RUN) return "RUN";
+            if (action == MarioModel.ANIM_BACKWARD) return "BACK";
+            if (action == MarioModel.ANIM_JUMP) return "JUMP";
+            if (action == MarioModel.ANIM_LAND) return "LAND";
+            if (action == MarioModel.ANIM_FALL) return "FALL";
+            if (action == MarioModel.ANIM_TURN_LEFT) return "TURN-L";
+            if (action == MarioModel.ANIM_TURN_RIGHT) return "TURN-R";
+            return "NONE";
+        }
+
         protected void paint(Graphics g) {
             if (loadError != null) {
                 drawErrorWindow(g);
@@ -617,6 +634,18 @@ public final class SM64MIDlet extends javax.microedition.midlet.MIDlet {
             g.setColor(0xFFFFFFFF);
             g.drawString("SM64-J2ME  |  8/2/4/6 move  5 jump",
                     3, 2, Graphics.TOP | Graphics.LEFT);
+            // Compact runtime diagnostics: confirms whether input and action
+            // selection are reaching the animation system on real devices.
+            g.setColor(0x101010);
+            g.fillRect(2, getHeight() - 34, 178, 32);
+            g.setColor(0xFFFFFF);
+            g.drawString("ANIM: " + animationName(currentAnimation)
+                    + "  F:" + animationFrame,
+                    5, getHeight() - 32, Graphics.TOP | Graphics.LEFT);
+            g.drawString("2:" + bit(up) + " 8:" + bit(down)
+                    + " 4:" + bit(left) + " 6:" + bit(right)
+                    + " J:" + bit(jump),
+                    5, getHeight() - 17, Graphics.TOP | Graphics.LEFT);
         }
     }
 
